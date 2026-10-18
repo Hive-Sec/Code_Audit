@@ -1,0 +1,105 @@
+{
+  "_comment": "Single source of the network firewall rules (section 3.3). Terraform reads this file and tests/infra checks it against the spec. Symbolic origins: internet, admin, vps_a, vps_b.",
+  "vps_a": {
+    "inbound": [
+      {
+        "description": "Console, API and webhooks (HTTPS)",
+        "protocol": "tcp",
+        "port": "443",
+        "sources": ["internet"]
+      },
+      {
+        "description": "HTTP only for certificate issuance and redirect",
+        "protocol": "tcp",
+        "port": "80",
+        "sources": ["internet"]
+      },
+      {
+        "description": "Runtime API with client certificate, initiated by VPS B",
+        "protocol": "tcp",
+        "port": "8443",
+        "sources": ["vps_b"]
+      },
+      {
+        "description": "Admin SSH, only from admin IPs",
+        "protocol": "tcp",
+        "port": "22",
+        "sources": ["admin"]
+      }
+    ],
+    "outbound": [
+      {
+        "description": "HTTPS: GitHub (publisher), payment gateway, database sources",
+        "protocol": "tcp",
+        "port": "443",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "DNS",
+        "protocol": "udp",
+        "port": "53",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "DNS over TCP",
+        "protocol": "tcp",
+        "port": "53",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "NTP",
+        "protocol": "udp",
+        "port": "123",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "SSH to VPS B (bastion)",
+        "protocol": "tcp",
+        "port": "22",
+        "destinations": ["vps_b"]
+      }
+    ]
+  },
+  "vps_b": {
+    "inbound": [
+      {
+        "description": "Admin SSH only through VPS A (bastion); no other inbound port",
+        "protocol": "tcp",
+        "port": "22",
+        "sources": ["vps_a"]
+      }
+    ],
+    "outbound": [
+      {
+        "description": "HTTPS: GitHub (clone), VPS A (mTLS) and model provider (proxy); the per-stage detail lives in the host nftables",
+        "protocol": "tcp",
+        "port": "443",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "Runtime API on VPS A (mTLS), initiated by VPS B",
+        "protocol": "tcp",
+        "port": "8443",
+        "destinations": ["vps_a"]
+      },
+      {
+        "description": "DNS",
+        "protocol": "udp",
+        "port": "53",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "DNS over TCP",
+        "protocol": "tcp",
+        "port": "53",
+        "destinations": ["internet"]
+      },
+      {
+        "description": "NTP",
+        "protocol": "udp",
+        "port": "123",
+        "destinations": ["internet"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the GitHub IPv4 ranges used by the VPS B firewall
+After=network-online.target nftables.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hive-github-ranges.sh

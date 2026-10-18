@@ -1,0 +1,52 @@
+#cloud-config
+# VPS A (console, API, orquestrador, Postgres, publisher). Guarda dados: não é descartável.
+# O deploy da aplicação é um passo à parte; aqui fica só a base da máquina.
+hostname: hive-a
+package_update: true
+package_upgrade: true
+packages:
+  - nftables
+  - postgresql
+  - redis-server
+  - chrony
+  - fail2ban
+  - unattended-upgrades
+
+users:
+  - name: hive-admin
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+%{ for k in ssh_keys ~}
+      - ${k}
+%{ endfor ~}
+
+write_files:
+  # A VPS A é o bastion da VPS B: precisa encaminhar TCP (ProxyJump). Vem antes do 99 porque vale a primeira ocorrência.
+  - path: /etc/ssh/sshd_config.d/50-hive-bastion.conf
+    permissions: "0644"
+    content: |
+      AllowTcpForwarding yes
+  - path: /etc/ssh/sshd_config.d/99-hive.conf
+    permissions: "0644"
+    content: |
+      ${indent(6, sshd_conf)}
+  - path: /etc/nftables.conf
+    permissions: "0644"
+    content: |
+      ${indent(6, nftables)}
+  - path: /etc/hive/domain
+    permissions: "0644"
+    content: |
+      ${domain}
+
+runcmd:
+  # Postgres e Redis só em localhost (a aplicação roda na mesma máquina)
+  - sed -i "s/^#\?listen_addresses.*/listen_addresses = 'localhost'/" /etc/postgresql/*/main/postgresql.conf
+  - sed -i "s/^bind .*/bind 127.0.0.1 -::1/" /etc/redis/redis.conf
+  - systemctl restart postgresql redis-server
+  - systemctl restart ssh
+  - systemctl enable --now nftables
+  - systemctl enable --now fail2ban chrony
