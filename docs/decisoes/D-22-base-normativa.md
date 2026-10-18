@@ -1,6 +1,6 @@
 # D-22 — Base normativa da metodologia de revisão
 
-KAN-58 · 2026-10-18 · Status: **proposta**, aguardando decisão do Ysrael e conferência jurídica
+KAN-58 · 2026-10-18 · Status: **decidido pelo Ysrael**; conferência jurídica (item "Pendente") continua aberta
 
 ## Fontes avaliadas
 
@@ -10,6 +10,7 @@ KAN-58 · 2026-10-18 · Status: **proposta**, aguardando decisão do Ysrael e co
 | OWASP ASVS 5.0.0 (maio de 2025) | CC BY-SA 4.0 | Ativo (commit em 2026-10-15) | **Catálogo de requisitos de verificação** que as skills de controle citam por identificador (por exemplo, V6.2.1). |
 | OWASP Top 10:2025 | CC BY-SA 4.0 | Publicado; categorias A01 a A10:2025, incluindo falhas na cadeia de suprimentos de software (A03) e tratamento de condições excepcionais (A10) | **Taxonomia** dos findings (`pattern_ref`). |
 | CWE (MITRE) | Termos de uso do CWE: uso livre, inclusive comercial, com a condição de reproduzir o aviso de copyright e a licença em qualquer cópia | Ativo | **Identificador** do tipo de falha em cada finding. |
+| `yaklang/hack-skills` (via `Hive-Sec/Hive-ciber-agent`) | MIT | Ativo | **Taxonomia complementar**, não copiada (D-23): BOLA/BFLA, lógica de negócio (corrida, manipulação de preço), confusão de JWT, confusão de dependência, exposição de `.git`. A licença MIT permitiria copiar, mas o conteúdo é roteiro de ataque ativo; entra só como referência de nome de classe, reescrita em texto próprio. |
 
 Observação: as skills de terceiros que avaliei (D-23) citam a edição 2021 do Top 10; as skills da HIVE devem citar a 2025.
 

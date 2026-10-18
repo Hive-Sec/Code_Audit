@@ -58,6 +58,106 @@
       ]
     },
     {
+      "id": "golang-security",
+      "language": "go",
+      "repo": "samber/cc-skills-golang",
+      "path": "skills/golang-security",
+      "commit": "pin at the time of copy (2026-10-18 HEAD)",
+      "license": "MIT",
+      "license_evidence": "SKILL.md declares license: MIT; repo license via GitHub API: MIT",
+      "author": "samber (pessoa física)",
+      "last_activity": "2026-10-01",
+      "stars": 3506,
+      "status": "shortlisted",
+      "content_review": "SKILL.md de 191 linhas lido por inteiro; conteúdo é revisão estática por fluxo de dados (fronteira de confiança, DREAD), nenhuma chamada de rede nem exploração ativa.",
+      "adaptations": [
+        "allowed-tools original inclui Bash(go:*), Agent, WebFetch, WebSearch, EnterWorktree/ExitWorktree: nenhuma dessas ferramentas existe na allowlist da seção 9.1; remover por completo",
+        "remover os modos de orquestração multiagente (fan-out de 5 subagentes), que não existem no Pi da HIVE",
+        "manter o conteúdo de conhecimento: fronteiras de confiança, por padrão inseguro de injeção/criptografia/segredo, níveis de severidade (mapear DREAD para o confidence/severity do finding)"
+      ]
+    },
+    {
+      "id": "rails-security-check",
+      "language": "ruby",
+      "repo": "igmarin/rails-agent-skills",
+      "path": "skills/security-check",
+      "commit": "pin at the time of copy (2026-09-28 HEAD)",
+      "license": "MIT",
+      "license_evidence": "SKILL.md declara license: MIT; repo license via API do GitHub: MIT",
+      "author": "igmarin (pessoa física)",
+      "last_activity": "2026-09-28",
+      "stars": 27,
+      "status": "shortlisted",
+      "content_review": "SKILL.md de 134 linhas lido por inteiro. Já é revisão estática, somente leitura, exploração tratada como hipotética (seção 'Hypothetical Exploitability Verification'), proíbe reproduzir segredo no achado (mesma regra do M-08/RF-FND).",
+      "adaptations": [
+        "nenhuma remoção de ferramenta necessária: a skill já não usa bash nem rede",
+        "mapear High/Medium para a escala de severidade da seção 7 (RN-26)",
+        "trocar a referência a outras skills do pacote de origem (code-review, review-architecture) pelas equivalentes da HIVE (hive-review, hive-control-*)"
+      ]
+    },
+    {
+      "id": "memory-safety-patterns",
+      "language": "any",
+      "note": "cobre Rust, C++ e C; referência cruzada para as skills hive-lang-rust e hive-lang-cpp, não uma skill completa por si",
+      "repo": "wshobson/agents",
+      "path": "plugins/systems-programming/skills/memory-safety-patterns",
+      "commit": "pin at the time of copy (2026-10-17 HEAD)",
+      "license": "MIT",
+      "license_evidence": "repo license via API do GitHub: MIT",
+      "author": "wshobson (pessoa física)",
+      "last_activity": "2026-10-17",
+      "stars": 40983,
+      "status": "shortlisted",
+      "content_review": "SKILL.md de 76 linhas lido por inteiro; padrões RAII, posse e ponteiro inteligente, sem rede nem execução.",
+      "adaptations": [
+        "usar como material de apoio das skills de linguagem Rust e C/C++, não como skill independente"
+      ]
+    },
+    {
+      "id": "agentops-security",
+      "language": "any",
+      "note": "referência de desenho de processo para a hive-review (ledger de cobertura por classe, achado provado vs. suspeito, falha aberta, identidade emprestada), NÃO entra como skill: depende de scripts próprios (security-gate.sh, security_suite.py) e de um esquema de artefato (security-gate-summary.json) incompatíveis com o pacote da HIVE",
+      "repo": "boshu2/agentops",
+      "path": "skills/security",
+      "license": "Apache-2.0",
+      "license_evidence": "repo license via API do GitHub: Apache-2.0",
+      "author": "boshu2 (pessoa física)",
+      "last_activity": "2026-10-17",
+      "stars": 450,
+      "status": "reference-only",
+      "content_review": "SKILL.md de 199 linhas lido por inteiro; processo bem desenhado (ledger de cobertura, achado provado vs. suspeito), mas pressupõe bash, scripts próprios e artefatos JSON fora do nosso esquema de finding."
+    },
+    {
+      "id": "jeffallan-claude-skills-lang-pack",
+      "language": "java, csharp, go, rust, php, ruby, kotlin, swift, cpp, python, typescript, javascript, sql",
+      "note": "25 skills de 'especialista de linguagem/framework' (java-architect, spring-boot-engineer, csharp-developer, dotnet-core-expert, golang-pro, rust-engineer, php-pro, laravel-specialist, rails-expert, kotlin-specialist, swift-expert, cpp-pro, python-pro, django-expert, fastapi-expert, typescript-pro, javascript-pro, nestjs-expert, nextjs-developer, react-expert, vue-expert, angular-architect, flutter-expert, react-native-expert, sql-pro, wordpress-pro). Cobrem APIs de interesse, armadilha comum e forma idiomática de corrigir — o papel das skills hive-lang-* (spec 9.7) — mas são escritas para GERAR código, não para revisar.",
+      "repo": "jeffallan/claude-skills",
+      "path": "skills/<nome>",
+      "license": "MIT",
+      "license_evidence": "SKILL.md de cada uma declara license: MIT; repo license via API do GitHub: MIT",
+      "author": "Jeffallan / synergetic.solutions",
+      "last_activity": "2026-10-16",
+      "stars": 11920,
+      "status": "pending-full-review",
+      "content_review": "Varredura automática (padrão de instrução suspeita, rede, telemetria) nas 25 sem ocorrência real; só o cabeçalho (frontmatter + visão geral) de cada uma foi lido por uma pessoa, não o conteúdo inteiro de cada arquivo de referência. A regra de uso (D-23, item 4) exige leitura completa antes de copiar: isto NÃO está cumprido ainda para as 25.",
+      "adaptations": [
+        "reescrever a postura de 'implementar funcionalidade' para 'revisar e apontar armadilha de segurança', como já é a hive-lang-python e a hive-lang-typescript",
+        "escolher, por linguagem, só os trechos relevantes à segurança (autenticação, entrada, serialização, consulta a banco), não o guia inteiro de arquitetura",
+        "leitura completa por uma pessoa da equipe antes de copiar qualquer uma, uma por uma"
+      ]
+    },
+    {
+      "id": "hive-ciber-agent-reference",
+      "language": "any",
+      "note": "NÃO é candidata a skill do pacote. Repositório Hive-Sec/Hive-ciber-agent (fork privado de ysrael12/Sec-Agent): skills de pentest ativo (exploração de kernel, AD, binário, rede), com uma licença de origem clara (MIT, via yaklang/hack-skills, VillanCh, aviso preservado em .pi/LICENSE-hack-skills.txt). Mesmo as skills de API e aplicação (api-authorization-and-bola, idor-broken-object-authorization, business-logic-vulnerabilities, jwt-oauth-token-attacks, dependency-confusion, insecure-source-code-management) são roteiros de teste ATIVO contra um alvo ao vivo (sondar caminho, repetir requisição com outro token, pagar prêmio de teste), não revisão estática de código: não cabem na allowlist da seção 9.1 (sem rede, sem bash) nem no papel do Pi (RNF-04/05).",
+      "repo": "Hive-Sec/Hive-ciber-agent",
+      "path": ".pi/skills",
+      "license": "MIT",
+      "license_evidence": ".pi/LICENSE-hack-skills.txt, atribuído a yaklang/hack-skills (VillanCh)",
+      "status": "rejected-use-as-d22-reference",
+      "reason": "Conteúdo de teste ativo (ataque), incompatível com o agente sem rede e sem bash. Proposta: usar como fonte de taxonomia na D-22 (BOLA/BFLA, lógica de negócio, confusão de JWT, confusão de dependência, exposição de .git), citada e reescrita em texto próprio pela HIVE, nunca copiada."
+    },
+    {
       "id": "trailofbits-skills",
       "language": "any",
       "repo": "trailofbits/skills",
