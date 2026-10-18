@@ -1,0 +1,157 @@
+import { readFileSync, statSync } from "node:fs";
+import type { TSchema } from "typebox";
+import { Value } from "typebox/value";
+import { ToolRefusal } from "./errors";
+import {
+  FindingRecordParams,
+  InjectionRecordParams,
+  JobFinishParams,
+  JobProgressParams,
+  ScanResultsParams,
+  ScanRunParams,
+} from "./schemas";
+import { type Scope, resolveInScope } from "./scope";
+import type { FindingStore } from "./store";
+
+type Static<T extends TSchema> = import("typebox").Static<T>;
+
+/** Funções do worker. A extensão só as chama; não executa scanner por conta própria (M-21). */
+export interface WorkerPort {
+  runScanner(tool: string, profile: string): Promise<{ summary: string }>;
+  readResults(
+    tool: string,
+    page: number,
+  ): Promise<{ page: number; totalPages: number; items: unknown[] }>;
+  /** Mascara segredos do trecho antes de qualquer gravação (RN-33). */
+  maskEvidence(text: string): string;
+  progress(stage: string, noteCode: string): void;
+  finish(reason: string): void;
+}
+
+export interface HandlerLimits {
+  maxScanRuns: number;
+  maxFileBytes: number;
+  maxEvidenceLines: number;
+}
+
+export const DEFAULT_LIMITS: HandlerLimits = {
+  maxScanRuns: 6,
+  maxFileBytes: 2 * 1024 * 1024,
+  maxEvidenceLines: 200,
+};
+
+function parse<T extends TSchema>(schema: T, input: unknown): Static<T> {
+  if (!Value.Check(schema, input)) {
+    const first = [...Value.Errors(schema, input)][0];
+    throw new ToolRefusal(
+      "invalid_params",
+      first
+        ? `${first.instancePath || "/"} ${first.message}`
+        : "parâmetros inválidos",
+    );
+  }
+  return input as Static<T>;
+}
+
+const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+
+export function createHandlers(deps: {
+  worker: WorkerPort;
+  store: FindingStore;
+  scope: Scope;
+  limits?: Partial<HandlerLimits>;
+}) {
+  const { worker, store, scope } = deps;
+  const limits = { ...DEFAULT_LIMITS, ...deps.limits };
+  let scanRuns = 0;
+  let finished = false;
+
+  const alive = () => {
+    if (finished) throw new ToolRefusal("job_finished", "análise já encerrada");
+  };
+
+  return {
+    async scanResults(input: unknown) {
+      alive();
+      const p = parse(ScanResultsParams, input);
+      return worker.readResults(p.tool, p.page);
+    },
+
+    async scanRun(input: unknown) {
+      alive();
+      const p = parse(ScanRunParams, input);
+      if (scanRuns >= limits.maxScanRuns) {
+        throw new ToolRefusal("limit_reached", "teto de execuções de scanner");
+      }
+      scanRuns += 1;
+      return worker.runScanner(p.tool, p.profile);
+    },
+
+    async findingRecord(input: unknown) {
+      alive();
+      const p = parse(FindingRecordParams, input);
+      if (p.line_end < p.line_start) {
+        throw new ToolRefusal(
+          "invalid_params",
+          "line_end menor que line_start",
+        );
+      }
+      if (p.line_end - p.line_start + 1 > limits.maxEvidenceLines) {
+        throw new ToolRefusal(
+          "invalid_params",
+          "intervalo de linhas grande demais",
+        );
+      }
+      const real = resolveInScope(scope, p.file);
+      if (statSync(real).size > limits.maxFileBytes) {
+        throw new ToolRefusal(
+          "out_of_scope",
+          "arquivo acima do teto de leitura",
+        );
+      }
+      const lines = readFileSync(real, "utf8").split(/\r?\n/);
+      const slice = squash(
+        lines.slice(p.line_start - 1, p.line_end).join("\n"),
+      );
+      const wanted = squash(p.evidence);
+      if (wanted === "" || !slice.includes(wanted)) {
+        throw new ToolRefusal(
+          "no_evidence",
+          "o trecho citado não existe nas linhas indicadas",
+        );
+      }
+      store.append({
+        kind: "finding",
+        source: "agent",
+        ...p,
+        evidence: worker.maskEvidence(p.evidence),
+      });
+      return { recorded: true, count: store.count };
+    },
+
+    async injectionRecord(input: unknown) {
+      alive();
+      const p = parse(InjectionRecordParams, input);
+      resolveInScope(scope, p.path);
+      store.append({ kind: "injection", source: "injection", ...p });
+      return { recorded: true, count: store.count };
+    },
+
+    async jobProgress(input: unknown) {
+      alive();
+      const p = parse(JobProgressParams, input);
+      worker.progress(p.stage, p.note_code);
+      return { ok: true };
+    },
+
+    async jobFinish(input: unknown) {
+      alive();
+      const p = parse(JobFinishParams, input);
+      finished = true;
+      worker.finish(p.reason);
+      return { ok: true, truncated: store.isTruncated };
+    },
+  };
+}
+
+export type Handlers = ReturnType<typeof createHandlers>;
