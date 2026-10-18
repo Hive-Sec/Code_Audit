@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Job {
+  id        String   @id @db.Uuid
+  tenantId  String   @map("tenant_id") @db.Uuid
+  status    String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@map("jobs")
+}

@@ -5,3 +5,5 @@ sbom/
 *.tfstate
 *.tfstate.*
 *.tfvars
+poc/d19/generated/
+poc/d19/node_modules/
