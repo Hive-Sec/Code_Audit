@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  setDefaultTimeout,
+  test,
+} from "bun:test";
 import {
   existsSync,
   mkdtempSync,
@@ -122,6 +129,7 @@ describe("normalizeTrivy", () => {
 });
 
 describe.skipIf(!hasDb)("runTrivy (binário real, base local)", () => {
+  setDefaultTimeout(120000);
   test("vulnerabilidade, misconfig, e o segredo da árvore não aparece", async () => {
     writeFileSync(
       join(tree, "package-lock.json"),
