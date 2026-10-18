@@ -1,0 +1,44 @@
+{
+  "components": [
+    {
+      "name": "gitleaks",
+      "version": "8.30.1",
+      "kind": "scanner",
+      "license": "MIT",
+      "rules_license": "MIT",
+      "origin": "https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1",
+      "approved": true,
+      "checked_at": "2026-10-18"
+    },
+    {
+      "name": "trivy",
+      "version": "0.72.0",
+      "kind": "scanner",
+      "license": "Apache-2.0",
+      "rules_license": "Apache-2.0",
+      "origin": "https://github.com/aquasecurity/trivy/releases/tag/v0.72.0",
+      "approved": true,
+      "checked_at": "2026-10-18"
+    },
+    {
+      "name": "osv-scanner",
+      "version": "2.7.0",
+      "kind": "scanner",
+      "license": "Apache-2.0",
+      "rules_license": null,
+      "origin": "https://github.com/google/osv-scanner/releases/tag/v2.7.0",
+      "approved": true,
+      "checked_at": "2026-10-18"
+    },
+    {
+      "name": "bun",
+      "version": "latest-stable",
+      "kind": "runtime",
+      "license": "MIT",
+      "rules_license": null,
+      "origin": "https://github.com/oven-sh/bun",
+      "approved": true,
+      "checked_at": "2026-10-18"
+    }
+  ]
+}

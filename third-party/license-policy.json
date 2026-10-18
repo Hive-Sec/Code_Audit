@@ -1,0 +1,28 @@
+{
+  "allowed": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Unlicense",
+    "CC0-1.0",
+    "BlueOak-1.0.0"
+  ],
+  "denied": [
+    {
+      "id": "Semgrep-Rules-License-1.0",
+      "reason": "Semgrep Rules License (RS-07)"
+    },
+    { "id": "Commons-Clause", "reason": "Commons Clause (RS-07)" },
+    { "id": "CodeQL", "reason": "CodeQL license (RS-07)" },
+    { "id": "AGPL-3.0", "reason": "network copyleft" },
+    { "id": "AGPL-3.0-only", "reason": "network copyleft" },
+    { "id": "AGPL-3.0-or-later", "reason": "network copyleft" },
+    { "id": "GPL-2.0", "reason": "copyleft" },
+    { "id": "GPL-3.0", "reason": "copyleft" },
+    { "id": "SSPL-1.0", "reason": "not open source" },
+    { "id": "BUSL-1.1", "reason": "source available, not open source" }
+  ]
+}

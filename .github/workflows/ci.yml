@@ -36,6 +36,17 @@ jobs:
           sudo install gitleaks /usr/local/bin/gitleaks
           gitleaks version
 
+      - name: SBOM and license inventory (fails on a non-approved license)
+        run: bun run supply-chain
+
+      - name: Upload SBOM and inventory
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom/
+          if-no-files-found: ignore
+
       - name: Lint
         run: bun run lint
 
