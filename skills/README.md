@@ -1,4 +1,4 @@
-# HIVE skills — hive-review, hive-vuln-* and hive-control-*
+# HIVE skills — hive-review, hive-vuln-*, hive-control-* and hive-lang-*
 
 `hive-review` (KAN-59) is the method skill: it runs first on every analysis
 job, maps the attack surface (entry points, trust boundaries, sinks),
@@ -50,10 +50,32 @@ same way `hive-vuln-business-logic` doubles for credit/job-state code.
 | `hive-control-authorization` | CWE-862, CWE-863, CWE-639 | A01 Broken Access Control | V8 Authorization |
 | `hive-control-input-validation` | CWE-20, CWE-179 | A05 Injection | V2 Validation & Business Logic, V1 Encoding & Sanitization |
 
+## hive-lang-* (KAN-61)
+
+Language/framework-specific skills for the two D-06 stacks (JS/TS and
+Python). These add API-level detail (which call is the sink, which call is
+the actual safe idiom in that framework) on top of the generic `hive-vuln-*`
+classes rather than repeating them — `hive-lang-js-ts` doubles as a review
+lens for HIVE's own NestJS code (§9). Informed by the shortlisted
+third-party candidates (`typescript-security-review`,
+`python-security-scan` in `third-party/skills-candidates.json`, D-23) —
+read in full at their pinned commit, never copied; their own "adaptations"
+notes (strip Bash/npm audit/scripts, update the Top 10 edition) describe
+work that in practice became writing this content fresh in HIVE's words,
+the same outcome `jeffallan-claude-skills-lang-pack` reached for the other
+languages.
+
+| Skill | CWE | Top 10:2025 | ASVS 5.0.0 |
+|---|---|---|---|
+| `hive-lang-python` | CWE-95, CWE-502, CWE-78, CWE-330, CWE-327 | A02 Security Misconfiguration, A04 Cryptographic Failures, A05 Injection | V1 Encoding & Sanitization, V5 File Handling, V11 Cryptography, V13 Configuration |
+| `hive-lang-js-ts` | CWE-94, CWE-1321, CWE-78, CWE-20, CWE-347 | A05 Injection, A01 Broken Access Control | V1 Encoding & Sanitization, V2 Validation & Business Logic, V4 API & Web Service, V9 Self-contained Tokens |
+
 ## Status
 
 **Draft**, ahead of T-23 quality measurement. Not yet copied into a Pi
 package build; `model_ids`/`catalog_version` wiring (and real
 `skill_version` values — every HIVE skill uses a placeholder `"1.0.0"`
-today) is tracked separately. `hive-lang-*` from the same §9.7 layer is not
-yet written (KAN-61).
+today) is tracked separately. `hive-lang-*` for other languages (Go, Rust,
+PHP, etc.) is not yet written; D-23's shortlist for Go/Ruby
+(`golang-security`, `rails-security-check`) is reserved for that future
+work.
