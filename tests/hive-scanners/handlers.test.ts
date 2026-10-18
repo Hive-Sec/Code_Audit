@@ -196,6 +196,57 @@ describe("finding_record", () => {
   });
 });
 
+describe("coverage_record", () => {
+  test("records an area checked against a skill, with its result", async () => {
+    const { h } = setup();
+    await h.coverageRecord({
+      area: "src/db.ts: query parameterization",
+      skill_id: "hive-vuln-sqli",
+      skill_version: "1.0.0",
+      result: "clean",
+    });
+    const rec = JSON.parse(
+      readFileSync(join(buf, "findings.jsonl"), "utf8").trim(),
+    );
+    expect(rec).toMatchObject({
+      kind: "coverage",
+      area: "src/db.ts: query parameterization",
+      skill_id: "hive-vuln-sqli",
+      skill_version: "1.0.0",
+      result: "clean",
+    });
+  });
+
+  test("refuses an extra field and a result outside the enum", async () => {
+    const { h } = setup();
+    const good = {
+      area: "a",
+      skill_id: "hive-vuln-sqli",
+      skill_version: "1.0.0",
+      result: "clean",
+    };
+    await refuses(h.coverageRecord({ ...good, extra: 1 }), "invalid_params");
+    await refuses(
+      h.coverageRecord({ ...good, result: "maybe" }),
+      "invalid_params",
+    );
+  });
+
+  test("nothing is accepted after job_finish", async () => {
+    const { h } = setup();
+    await h.jobFinish({ reason: "done" });
+    await refuses(
+      h.coverageRecord({
+        area: "a",
+        skill_id: "hive-vuln-sqli",
+        skill_version: "1.0.0",
+        result: "clean",
+      }),
+      "job_finished",
+    );
+  });
+});
+
 describe("injection_record", () => {
   test("records only position and kind; refuses free text", async () => {
     const { h } = setup();

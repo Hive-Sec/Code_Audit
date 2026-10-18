@@ -2,6 +2,7 @@ import type { Type } from "@earendil-works/pi-ai";
 import { type ExtensionAPI, defineTool } from "@earendil-works/pi-coding-agent";
 import type { Handlers } from "./handlers";
 import {
+  CoverageRecordParams,
   FindingRecordParams,
   InjectionRecordParams,
   JobFinishParams,
@@ -61,6 +62,14 @@ export function createHiveScanners(handlers: Handlers) {
         "Record a finding. Refused without evidence quoted from the cited lines.",
         FindingRecordParams,
         (i) => handlers.findingRecord(i),
+      ),
+    );
+    pi.registerTool(
+      tool(
+        "coverage_record",
+        "Record one surface area checked against one skill, with its result.",
+        CoverageRecordParams,
+        (i) => handlers.coverageRecord(i),
       ),
     );
     pi.registerTool(

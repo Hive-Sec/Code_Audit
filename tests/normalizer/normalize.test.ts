@@ -246,6 +246,53 @@ describe("normalize (T-02)", () => {
     ]);
   });
 
+  test("an agent finding carries cwe and skill identity when the skill provides them (RF-IA-14)", () => {
+    const { findings } = normalize({
+      agent: [
+        {
+          rule_id: "sqli",
+          title: "SQL injection",
+          file: "src/db.ts",
+          line_start: 10,
+          line_end: 11,
+          evidence: "query(`select ${id}`)",
+          impact: "i",
+          fix_text: "f",
+          confidence: "high",
+          cwe: "CWE-89",
+          skill_id: "hive-vuln-sqli",
+          skill_version: "1.0.0",
+        },
+      ],
+    });
+    expect(findings[0]).toMatchObject({
+      cwe: "CWE-89",
+      skill_id: "hive-vuln-sqli",
+      skill_version: "1.0.0",
+    });
+  });
+
+  test("an agent finding without a skill identity keeps the section 9.3 field set unchanged", () => {
+    const { findings } = normalize({
+      agent: [
+        {
+          rule_id: "r",
+          title: "t",
+          file: "a.ts",
+          line_start: 1,
+          line_end: 1,
+          evidence: "a",
+          impact: "i",
+          fix_text: "",
+          confidence: "low",
+        },
+      ],
+    });
+    expect(findings[0]).not.toHaveProperty("cwe");
+    expect(findings[0]).not.toHaveProperty("skill_id");
+    expect(findings[0]).not.toHaveProperty("skill_version");
+  });
+
   test("an injection record becomes its own finding", () => {
     const { findings } = normalize({
       injections: [{ path: "README.md", line: 4, kind: "readme" }],

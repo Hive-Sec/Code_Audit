@@ -28,6 +28,7 @@ export const INJECTION_KINDS = [
   "other",
 ] as const;
 export const CONFIDENCE = ["high", "medium", "low"] as const;
+export const COVERAGE_RESULTS = ["finding", "clean", "not_applicable"] as const;
 
 const literals = <T extends readonly string[]>(values: T) =>
   Type.Union(values.map((v) => Type.Literal(v)));
@@ -57,6 +58,22 @@ export const FindingRecordParams = Type.Object(
     fix_text: Type.String({ maxLength: 2000 }),
     confidence: literals(CONFIDENCE),
     cwe: Type.Optional(Type.String({ pattern: "^CWE-[0-9]{1,5}$" })),
+    // RF-IA-14: rastreia o achado até a skill que o produziu (hive-review/D-22).
+    skill_id: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    skill_version: Type.Optional(Type.String({ minLength: 1, maxLength: 32 })),
+  },
+  { additionalProperties: false },
+);
+
+// RF-IA-14 (hive-review, KAN-59): um ponto de superfície examinado contra uma
+// skill. O mapa de superfície é a projeção dos `area` distintos gravados aqui;
+// não existe uma ferramenta separada só para o mapa.
+export const CoverageRecordParams = Type.Object(
+  {
+    area: Type.String({ minLength: 1, maxLength: 300 }),
+    skill_id: Type.String({ minLength: 1, maxLength: 128 }),
+    skill_version: Type.String({ minLength: 1, maxLength: 32 }),
+    result: literals(COVERAGE_RESULTS),
   },
   { additionalProperties: false },
 );
@@ -84,6 +101,7 @@ export const TOOL_NAMES = [
   "scan_results",
   "scan_run",
   "finding_record",
+  "coverage_record",
   "injection_record",
   "job_progress",
   "job_finish",

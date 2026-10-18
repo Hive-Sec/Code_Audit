@@ -25,6 +25,10 @@ export interface Finding {
   fix_text: string;
   confidence: Confidence;
   patch_id: string | null;
+  /** RF-IA-14: referência normativa e rastro até a skill, só em achados do agente. */
+  cwe?: string;
+  skill_id?: string;
+  skill_version?: string;
 }
 
 /** Registro de finding feito pelo agente (`finding_record`), já com a evidência mascarada. */
@@ -38,6 +42,9 @@ export interface AgentRecord {
   impact: string;
   fix_text: string;
   confidence: Confidence;
+  cwe?: string;
+  skill_id?: string;
+  skill_version?: string;
 }
 
 /** Registro de tentativa de injeção (`injection_record`). */
@@ -225,6 +232,13 @@ export function fromAgent(r: AgentRecord): Omit<Finding, "id"> {
     fix_text: r.fix_text,
     confidence: r.confidence,
     patch_id: null,
+    // Opcionais: só aparecem quando a skill que gerou o achado os informa,
+    // para não quebrar o formato §9.3 de quem não os envia.
+    ...(r.cwe !== undefined ? { cwe: r.cwe } : {}),
+    ...(r.skill_id !== undefined ? { skill_id: r.skill_id } : {}),
+    ...(r.skill_version !== undefined
+      ? { skill_version: r.skill_version }
+      : {}),
   };
 }
 

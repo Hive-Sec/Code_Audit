@@ -3,6 +3,7 @@ import type { TSchema } from "typebox";
 import { Value } from "typebox/value";
 import { ToolRefusal } from "./errors";
 import {
+  CoverageRecordParams,
   FindingRecordParams,
   InjectionRecordParams,
   JobFinishParams,
@@ -121,6 +122,16 @@ export function createHandlers(deps: {
         ...p,
         evidence: worker.maskEvidence(p.evidence),
       });
+      return { recorded: true, count: store.count };
+    },
+
+    async coverageRecord(input: unknown) {
+      alive();
+      const p = parse(CoverageRecordParams, input);
+      // Compartilha o buffer e o teto do finding_record (RF-IA-14): simples para
+      // este ticket; se o volume de cobertura disputar o teto com achados reais
+      // em produção, separar o buffer fica para um ticket de infraestrutura.
+      store.append({ kind: "coverage", ...p });
       return { recorded: true, count: store.count };
     },
 

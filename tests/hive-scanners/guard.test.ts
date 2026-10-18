@@ -61,6 +61,7 @@ describe("allowlist", () => {
       "scan_run",
       "scan_results",
       "finding_record",
+      "coverage_record",
       "injection_record",
       "job_progress",
       "job_finish",
