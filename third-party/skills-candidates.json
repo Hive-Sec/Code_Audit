@@ -1,0 +1,100 @@
+{
+  "_comment": "D-23 (KAN-58): skills de terceiros avaliadas para o pool inicial. Nada aqui entra no pacote Pi sem revisão humana do conteúdo e do commit fixado (M-26). Levantamento de 2026-10-18.",
+  "candidates": [
+    {
+      "id": "typescript-security-review",
+      "language": "typescript",
+      "repo": "giuseppe-trisciuoglio/developer-kit",
+      "path": "plugins/developer-kit-typescript/skills/typescript-security-review",
+      "commit": "fe73fb33a09ee6562eeec7415a3f9a3bcf795177",
+      "license": "MIT",
+      "license_evidence": "LICENSE do repositório (API do GitHub: MIT)",
+      "author": "giuseppe-trisciuoglio (pessoa física)",
+      "last_activity": "2026-09-10",
+      "skill_last_changed": "2026-06-05",
+      "stars": 360,
+      "status": "shortlisted",
+      "content_review": "SKILL.md de 9,6 KB e 6 referências lidos por inteiro; sem instruções de ignorar regras, sem rede, sem telemetria. Os trechos com exec e curl são exemplos de código vulnerável.",
+      "adaptations": [
+        "remover Bash e npm audit: o agente não tem bash (allowlist da seção 9.1)",
+        "remover a delegação ao agente typescript-security-expert, que não existe no pacote",
+        "citar OWASP Top 10:2025 (a skill cita a edição anterior)"
+      ]
+    },
+    {
+      "id": "python-security-scan",
+      "language": "python",
+      "repo": "sugarforever/01coder-agent-skills",
+      "path": "skills/python-security-scan",
+      "commit": "e51fb6e74c41c7828df4c168ddc6f5486592f7a9",
+      "license": "MIT",
+      "license_evidence": "LICENSE do repositório (API do GitHub: MIT)",
+      "author": "sugarforever (pessoa física)",
+      "last_activity": "2026-06-19",
+      "stars": 137,
+      "status": "shortlisted",
+      "content_review": "SKILL.md de 7,5 KB e 7 referências lidos; os exemplos com curl, wget e eval são código vulnerável de demonstração. Traz scripts (dependency-audit.sh, pattern-scanner.py, secret-scanner.py) que não podem rodar no job.",
+      "adaptations": [
+        "descartar a pasta scripts: nada do repositório do cliente nem do pacote é executado pelo agente",
+        "descartar a verificação de segredos: gitleaks é a única fonte de segredos (M-08)",
+        "adaptar o relatório para registrar findings pela ferramenta finding_record"
+      ]
+    },
+    {
+      "id": "security-antipatterns-python",
+      "language": "python",
+      "repo": "subhashdasyam/security-antipatterns-python",
+      "path": ".",
+      "commit": "60773435d10ebca51d45f0dd68eb04f06ba9ab36",
+      "license": "MIT",
+      "license_evidence": "só uma linha no README; o repositório não tem arquivo LICENSE",
+      "author": "subhashdasyam (pessoa física)",
+      "last_activity": "2026-01-20",
+      "stars": 5,
+      "status": "conditional",
+      "content_review": "SKILL.md de 4,8 KB e 11 referências; conteúdo sem instruções suspeitas, pensado para guiar a geração de código, o que serve ao modo Fix.",
+      "adaptations": [
+        "só entra se o autor acrescentar um arquivo LICENSE; sem ele vale como sem licença"
+      ]
+    },
+    {
+      "id": "trailofbits-skills",
+      "language": "any",
+      "repo": "trailofbits/skills",
+      "path": ".",
+      "license": "CC-BY-SA-4.0",
+      "license_evidence": "API do GitHub",
+      "author": "Trail of Bits",
+      "last_activity": "2026-10-15",
+      "stars": 7623,
+      "status": "rejected",
+      "reason": "CC BY-SA 4.0 obriga a distribuir obras derivadas sob a mesma licença; as skills da HIVE são fechadas (mesmo motivo da D-22)."
+    },
+    {
+      "id": "getsentry-warden",
+      "language": "any",
+      "repo": "getsentry/warden",
+      "path": "skills",
+      "license": "FSL-1.1-ALv2",
+      "license_evidence": "arquivo LICENSE do repositório",
+      "author": "Sentry",
+      "last_activity": "2026-10-16",
+      "stars": 418,
+      "status": "rejected",
+      "reason": "Functional Source License não é de código aberto e restringe o uso concorrente; a HIVE vende revisão de código. Reavaliar só com parecer jurídico."
+    },
+    {
+      "id": "bromanko-typescript-security-review",
+      "language": "typescript",
+      "repo": "bromanko/llm-agents",
+      "path": ".",
+      "license": "",
+      "license_evidence": "repositório sem licença declarada",
+      "author": "bromanko (pessoa física)",
+      "last_activity": "2026-09-04",
+      "stars": 0,
+      "status": "rejected",
+      "reason": "Sem licença, todos os direitos ficam reservados ao autor."
+    }
+  ]
+}
