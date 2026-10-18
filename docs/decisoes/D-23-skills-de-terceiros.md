@@ -66,8 +66,22 @@ Proposta: usar como **fonte de taxonomia na D-22**, citada por nome da classe (B
 
 As nove skills `hive-vuln-*` da seção 9.7 (XSS, injeção SQL, injeção de comando, travessia de caminho, SSRF, desserialização, CSRF, lógica de negócio, backdoor) estão escritas em `skills/hive-vuln-*/SKILL.md`, em texto próprio, cada uma citando ASVS 5.0.0 (por capítulo), Top 10:2025 (por categoria) e CWE (por número), conforme a regra da D-22. Nenhuma copia terceiro; a leitura das candidatas desta página só informou o que cobrir, não o texto.
 
+## Resultado da revisão completa (KAN-60, 2026-10-18)
+
+As três skills `hive-control-*` da seção 9.7 (autenticação, autorização, validação de entrada) estão escritas em `skills/hive-control-*/SKILL.md`, no mesmo formato e regra de citação das `hive-vuln-*`. `hive-control-authorization` também serve de lente de revisão para o próprio código de `tenant_id`/RLS da HIVE (§7).
+
+## Resultado da revisão completa (KAN-61, 2026-10-18)
+
+`hive-lang-python` e `hive-lang-js-ts` (os dois stacks da D-06) estão escritas em `skills/hive-lang-*/SKILL.md`. Reconferi o conteúdo das duas candidatas recomendadas no commit fixado (não no HEAD, que já mudou de estrutura no caso da `typescript-security-review` — o commit fixado continua correto e acessível via `git show`/API do GitHub por SHA):
+
+- `typescript-security-review` (commit `fe73fb3`): conteúdo é revisão real (JWT, SQL parametrizado, XSS, cabeçalhos), não só um script de orquestração; confirma a nota de adaptação já registrada (remover Bash/npm audit/delegação de agente, trocar Top 10).
+- `python-security-scan` (commit `e51fb6e`): confirmado sem mudança desde a leitura original (mesmo SHA de blob no HEAD).
+
+Nas duas, a adaptação descrita no registro (remover ferramenta fora da allowlist, trocar o formato de citação) se tornou, na prática, escrever o conteúdo de novo em texto próprio da HIVE — igual ao que já aconteceu com as `hive-vuln-*`/`hive-control-*`, nenhuma das quais é uma cópia literal de uma skill de terceiro. O papel real dessas duas candidatas foi informar quais APIs e armadilhas cobrir (JWT alg confusion, `.raw()`/`.extra()` do Django, `pickle`/`yaml.load` do Python), não fornecer texto para colar. Status no registro continua `shortlisted` porque a licença (MIT) permite cópia literal e isso pode valer para uma futura versão com mais fidelidade ao formato original; não resultou numa decisão de rebaixar para `reference-only` como o pacote do jeffallan, que é uma categoria de conteúdo diferente (gerar código, não revisar).
+
 ## Pendente
 
 - Decisão do Ysrael sobre a lista final (as cinco recomendadas) e sobre quem faz a revisão de conteúdo antes de copiar para o pacote (D-23 pergunta quem).
 - Pedir ao autor da `security-antipatterns-python` que acrescente o arquivo LICENSE, se quisermos usá-la.
-- As `hive-control-*` e `hive-lang-*` da mesma seção 9.7 ainda não foram escritas; ficam para um próximo ticket.
+- `hive-lang-*` para as demais linguagens (Go, Rust, PHP etc., seção 9.7) ainda não foi escrita; o shortlist de Go/Ruby (`golang-security`, `rails-security-check`) está reservado para esse trabalho futuro.
+- T-23 (medição de qualidade real) ainda não rodou sobre nenhuma das skills HIVE escritas até agora.
