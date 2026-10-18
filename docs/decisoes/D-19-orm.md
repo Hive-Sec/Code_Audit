@@ -1,8 +1,8 @@
 # D-19 — ORM do NestJS com RLS por transação e SKIP LOCKED
 
-KAN-39 · 2026-10-18 · Status: **proposta**, aguardando confirmação do Ysrael
+KAN-39 · 2026-10-18 · Status: **decidido pelo Ysrael (Kysely)**
 
-## Recomendação
+## Decisão
 
 **Kysely** (query builder sobre `pg`, MIT) com as migrações em SQL puro que já existem (KAN-40).
 
@@ -49,6 +49,5 @@ Achados com o Bun 1.4.2:
 
 ## Pendente
 
-- Confirmar a escolha (Kysely) ou pedir outra.
 - Gerar os tipos do esquema a partir do banco (`kysely-codegen`) em vez de à mão: avaliar quando o modelo crescer (KAN-41).
 - A PoC usa uma tabela `jobs` simplificada; a RLS real das tabelas da seção 7 é o KAN-41.
