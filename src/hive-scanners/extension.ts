@@ -8,18 +8,11 @@ import {
   JobProgressParams,
   ScanResultsParams,
   ScanRunParams,
+  TOOL_NAMES,
 } from "./schemas";
 
+export { TOOL_NAMES };
 export const EXTENSION_SCHEMA_VERSION = "1.0.0";
-
-export const TOOL_NAMES = [
-  "scan_results",
-  "scan_run",
-  "finding_record",
-  "injection_record",
-  "job_progress",
-  "job_finish",
-] as const;
 
 const asText = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value) }],

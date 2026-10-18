@@ -79,3 +79,12 @@ export const JobFinishParams = Type.Object(
   { reason: literals(FINISH_REASONS) },
   { additionalProperties: false },
 );
+
+export const TOOL_NAMES = [
+  "scan_results",
+  "scan_run",
+  "finding_record",
+  "injection_record",
+  "job_progress",
+  "job_finish",
+] as const;

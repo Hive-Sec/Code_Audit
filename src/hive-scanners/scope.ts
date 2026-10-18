@@ -11,6 +11,11 @@ const CREDENTIAL_NAMES = [
   /\.(pem|key|p12|pfx|jks|keystore)$/i,
 ];
 
+export const isCredentialName = (name: string): boolean =>
+  CREDENTIAL_NAMES.some((re) => re.test(name));
+
+export type PathKind = "file" | "dir" | "any";
+
 export interface Scope {
   /** Raiz da árvore clonada. */
   root: string;
@@ -28,7 +33,11 @@ function inside(parent: string, child: string): boolean {
  * Recusa caminho absoluto, `..`, symlink que sai da árvore, fora dos
  * diretórios do gate 1 e arquivos de credencial.
  */
-export function resolveInScope(scope: Scope, path: string): string {
+export function resolveInScope(
+  scope: Scope,
+  path: string,
+  kind: PathKind = "file",
+): string {
   if (isAbsolute(path) || path.includes("\0")) {
     throw new ToolRefusal("out_of_scope", "caminho deve ser relativo à árvore");
   }
@@ -46,8 +55,12 @@ export function resolveInScope(scope: Scope, path: string): string {
   if (!inside(root, real)) {
     throw new ToolRefusal("out_of_scope", "symlink aponta para fora da árvore");
   }
-  if (!statSync(real).isFile()) {
+  const st = statSync(real);
+  if (kind === "file" && !st.isFile()) {
     throw new ToolRefusal("out_of_scope", "não é um arquivo");
+  }
+  if (kind === "dir" && !st.isDirectory()) {
+    throw new ToolRefusal("out_of_scope", "não é um diretório");
   }
   if (scope.include.length > 0) {
     const ok = scope.include.some((dir) => inside(resolve(root, dir), real));
@@ -56,8 +69,7 @@ export function resolveInScope(scope: Scope, path: string): string {
     }
   }
   const rel = relative(root, real).split(sep).join("/");
-  const name = basename(real);
-  if (CREDENTIAL_NAMES.some((re) => re.test(name))) {
+  if (st.isFile() && isCredentialName(basename(real))) {
     throw new ToolRefusal("credential_file", `arquivo de credencial: ${rel}`);
   }
   return real;
