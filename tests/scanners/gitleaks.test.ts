@@ -85,38 +85,45 @@ describe("normalizeGitleaks", () => {
   });
 });
 
-describe("runGitleaks (binário real 8.30.1)", () => {
-  test("acha segredos, mascarados, com caminho relativo", async () => {
-    mkdirSync(join(tree, "src"));
-    writeFileSync(join(tree, "src/a.txt"), `token = "${GH}"\nAWS=${AWS}\n`);
-    const found = await runGitleaks(tree, rt());
-    expect(found.map((f) => f.ruleId).sort()).toEqual([
-      "aws-access-token",
-      "github-pat",
-    ]);
-    expect(found.every((f) => f.file === "src/a.txt")).toBe(true);
-    const json = JSON.stringify(found);
-    expect(json).not.toContain(GH);
-    expect(json).not.toContain(AWS);
-  });
+// no CI o binário é instalado pelo workflow; localmente, sem ele, os testes são pulados
+describe.skipIf(!Bun.which("gitleaks") && !process.env.CI)(
+  "runGitleaks (binário real 8.30.1)",
+  () => {
+    test("acha segredos, mascarados, com caminho relativo", async () => {
+      mkdirSync(join(tree, "src"));
+      writeFileSync(join(tree, "src/a.txt"), `token = "${GH}"\nAWS=${AWS}\n`);
+      const found = await runGitleaks(tree, rt());
+      expect(found.map((f) => f.ruleId).sort()).toEqual([
+        "aws-access-token",
+        "github-pat",
+      ]);
+      expect(found.every((f) => f.file === "src/a.txt")).toBe(true);
+      const json = JSON.stringify(found);
+      expect(json).not.toContain(GH);
+      expect(json).not.toContain(AWS);
+    });
 
-  test(".gitleaks.toml da árvore não desliga regras", async () => {
-    writeFileSync(join(tree, "a.txt"), `token = "${GH}"\n`);
-    writeFileSync(join(tree, ".gitleaks.toml"), '[allowlist]\npaths=[".*"]\n');
-    const found = await runGitleaks(tree, rt());
-    expect(found.length).toBe(1);
-  });
+    test(".gitleaks.toml da árvore não desliga regras", async () => {
+      writeFileSync(join(tree, "a.txt"), `token = "${GH}"\n`);
+      writeFileSync(
+        join(tree, ".gitleaks.toml"),
+        '[allowlist]\npaths=[".*"]\n',
+      );
+      const found = await runGitleaks(tree, rt());
+      expect(found.length).toBe(1);
+    });
 
-  test("árvore limpa devolve lista vazia e o diretório de trabalho é limpo", async () => {
-    writeFileSync(join(tree, "a.txt"), "nada aqui\n");
-    expect(await runGitleaks(tree, rt())).toEqual([]);
-    const { readdirSync } = await import("node:fs");
-    expect(readdirSync(work)).toEqual([]);
-  });
+    test("árvore limpa devolve lista vazia e o diretório de trabalho é limpo", async () => {
+      writeFileSync(join(tree, "a.txt"), "nada aqui\n");
+      expect(await runGitleaks(tree, rt())).toEqual([]);
+      const { readdirSync } = await import("node:fs");
+      expect(readdirSync(work)).toEqual([]);
+    });
 
-  test("binário ausente ou de outra versão é recusado", async () => {
-    await expect(
-      runGitleaks(tree, rt({ bin: join(work, "nao-existe") })),
-    ).rejects.toThrow();
-  });
-});
+    test("binário ausente ou de outra versão é recusado", async () => {
+      await expect(
+        runGitleaks(tree, rt({ bin: join(work, "nao-existe") })),
+      ).rejects.toThrow();
+    });
+  },
+);
