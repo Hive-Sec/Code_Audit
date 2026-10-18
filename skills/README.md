@@ -1,4 +1,4 @@
-# HIVE skills — hive-review and hive-vuln-*
+# HIVE skills — hive-review, hive-vuln-* and hive-control-*
 
 `hive-review` (KAN-59) is the method skill: it runs first on every analysis
 job, maps the attack surface (entry points, trust boundaries, sinks),
@@ -37,8 +37,23 @@ never the wording.
 | `hive-vuln-business-logic` | CWE-840 | A06 Insecure Design | V2 Validation & Business Logic |
 | `hive-vuln-backdoors` | CWE-506, CWE-912 | A08 Software or Data Integrity Failures | V15 Secure Coding |
 
-Status: **draft**, ahead of T-23 quality measurement. Not yet copied into a
-Pi package build; `model_ids`/`catalog_version` wiring (and real
-`skill_version` values — `hive-review` uses a placeholder `"1.0.0"` today)
-is tracked separately. `hive-control-*` and `hive-lang-*` from the same
-§9.7 layer are not yet written.
+## hive-control-* (KAN-60)
+
+Same format as `hive-vuln-*`, for an authentication/authorization/input
+control instead of a single vulnerability class. `hive-control-authorization`
+doubles as the review lens for HIVE's own `tenant_id` + RLS code (§7), the
+same way `hive-vuln-business-logic` doubles for credit/job-state code.
+
+| Skill | CWE | Top 10:2025 | ASVS 5.0.0 |
+|---|---|---|---|
+| `hive-control-authentication` | CWE-287, CWE-640, CWE-384 | A07 Authentication Failures | V6 Authentication, V7 Session Management |
+| `hive-control-authorization` | CWE-862, CWE-863, CWE-639 | A01 Broken Access Control | V8 Authorization |
+| `hive-control-input-validation` | CWE-20, CWE-179 | A05 Injection | V2 Validation & Business Logic, V1 Encoding & Sanitization |
+
+## Status
+
+**Draft**, ahead of T-23 quality measurement. Not yet copied into a Pi
+package build; `model_ids`/`catalog_version` wiring (and real
+`skill_version` values — every HIVE skill uses a placeholder `"1.0.0"`
+today) is tracked separately. `hive-lang-*` from the same §9.7 layer is not
+yet written (KAN-61).
