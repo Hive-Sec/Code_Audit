@@ -71,7 +71,7 @@ export function prepareSandbox(job: PiJob, rt: PiRuntime): SandboxDirs {
   const tree = realpathSync(job.treeRoot);
   if (inside(tree, base) || inside(base, tree)) {
     throw new Error(
-      "sandboxBase não pode conter nem estar dentro da árvore do cliente",
+      "sandboxBase must not contain or sit inside the client tree",
     );
   }
   const root = mkdtempSync(join(base, "job-"));
@@ -121,11 +121,11 @@ export function buildInvocation(
   };
   for (const name of Object.keys(env)) {
     if (SENSITIVE_ENV.test(name)) {
-      throw new Error(`variável de ambiente sensível no Pi: ${name}`);
+      throw new Error(`sensitive environment variable in Pi: ${name}`);
     }
   }
   if (inside(realpathSync(job.treeRoot), resolve(dirs.workDir))) {
-    throw new Error("cwd do Pi dentro da árvore do cliente");
+    throw new Error("Pi cwd inside the client tree");
   }
   const cmd = [
     rt.piBin,
@@ -181,7 +181,7 @@ export async function assertPinnedPi(rt: PiRuntime): Promise<void> {
   await p.exited;
   if (!`${out} ${err}`.includes(PI_VERSION)) {
     throw new Error(
-      `Pi fora da versão fixada: esperado ${PI_VERSION}, veio "${out || err}"`,
+      `Pi is not the pinned version: expected ${PI_VERSION}, got "${out || err}"`,
     );
   }
 }

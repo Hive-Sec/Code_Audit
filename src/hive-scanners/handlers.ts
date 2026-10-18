@@ -47,7 +47,7 @@ function parse<T extends TSchema>(schema: T, input: unknown): Static<T> {
       "invalid_params",
       first
         ? `${first.instancePath || "/"} ${first.message}`
-        : "parâmetros inválidos",
+        : "invalid parameters",
     );
   }
   return input as Static<T>;
@@ -67,7 +67,8 @@ export function createHandlers(deps: {
   let finished = false;
 
   const alive = () => {
-    if (finished) throw new ToolRefusal("job_finished", "análise já encerrada");
+    if (finished)
+      throw new ToolRefusal("job_finished", "analysis already finished");
   };
 
   return {
@@ -81,7 +82,7 @@ export function createHandlers(deps: {
       alive();
       const p = parse(ScanRunParams, input);
       if (scanRuns >= limits.maxScanRuns) {
-        throw new ToolRefusal("limit_reached", "teto de execuções de scanner");
+        throw new ToolRefusal("limit_reached", "scanner run limit reached");
       }
       scanRuns += 1;
       return worker.runScanner(p.tool, p.profile);
@@ -93,21 +94,15 @@ export function createHandlers(deps: {
       if (p.line_end < p.line_start) {
         throw new ToolRefusal(
           "invalid_params",
-          "line_end menor que line_start",
+          "line_end is less than line_start",
         );
       }
       if (p.line_end - p.line_start + 1 > limits.maxEvidenceLines) {
-        throw new ToolRefusal(
-          "invalid_params",
-          "intervalo de linhas grande demais",
-        );
+        throw new ToolRefusal("invalid_params", "line range too large");
       }
       const real = resolveInScope(scope, p.file);
       if (statSync(real).size > limits.maxFileBytes) {
-        throw new ToolRefusal(
-          "out_of_scope",
-          "arquivo acima do teto de leitura",
-        );
+        throw new ToolRefusal("out_of_scope", "file above the read size limit");
       }
       const lines = readFileSync(real, "utf8").split(/\r?\n/);
       const slice = squash(
@@ -117,7 +112,7 @@ export function createHandlers(deps: {
       if (wanted === "" || !slice.includes(wanted)) {
         throw new ToolRefusal(
           "no_evidence",
-          "o trecho citado não existe nas linhas indicadas",
+          "the quoted snippet does not exist in the cited lines",
         );
       }
       store.append({

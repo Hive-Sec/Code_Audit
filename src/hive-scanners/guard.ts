@@ -35,7 +35,7 @@ export function allowedTools(mode: JobMode): ReadonlySet<string> {
 function checkGlob(pattern: unknown): void {
   if (typeof pattern !== "string") return;
   if (isAbsolute(pattern) || pattern.split(/[\/]/).includes("..")) {
-    throw new ToolRefusal("out_of_scope", "padrão sai da árvore");
+    throw new ToolRefusal("out_of_scope", "pattern escapes the tree");
   }
 }
 
@@ -54,15 +54,15 @@ export function guardToolCall(
     throw new ToolRefusal(
       "out_of_scope",
       toolName === "edit"
-        ? "edit só existe no modo correção"
-        : `ferramenta fora da allowlist: ${toolName}`,
+        ? "edit only exists in fix mode"
+        : `tool not in allowlist: ${toolName}`,
     );
   }
   const raw = input.path;
   switch (toolName) {
     case "read": {
       if (typeof raw !== "string")
-        throw new ToolRefusal("invalid_params", "path ausente");
+        throw new ToolRefusal("invalid_params", "path missing");
       input.path = resolveInScope(cfg.scope, raw, "file");
       return;
     }
@@ -87,19 +87,22 @@ export function guardToolCall(
     }
     case "edit": {
       if (typeof raw !== "string")
-        throw new ToolRefusal("invalid_params", "path ausente");
+        throw new ToolRefusal("invalid_params", "path missing");
       if (!cfg.editTarget)
-        throw new ToolRefusal("out_of_scope", "sem alvo de edição");
+        throw new ToolRefusal("out_of_scope", "no edit target");
       let target: string;
       let wanted: string;
       try {
         target = realpathSync(cfg.editTarget);
         wanted = realpathSync(resolve(raw));
       } catch {
-        throw new ToolRefusal("out_of_scope", "alvo de edição inexistente");
+        throw new ToolRefusal("out_of_scope", "edit target does not exist");
       }
       if (wanted !== target) {
-        throw new ToolRefusal("out_of_scope", "edit só no arquivo do finding");
+        throw new ToolRefusal(
+          "out_of_scope",
+          "edit only on the finding's file",
+        );
       }
       input.path = target;
       return;
@@ -119,8 +122,7 @@ export function redactCredentialLines(text: string): string {
     if (hit) omitted += 1;
     return !hit;
   });
-  if (omitted > 0)
-    kept.push(`[${omitted} linha(s) omitida(s): arquivo de credencial]`);
+  if (omitted > 0) kept.push(`[${omitted} line(s) omitted: credential file]`);
   return kept.join("\n");
 }
 

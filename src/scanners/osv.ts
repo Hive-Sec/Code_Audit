@@ -95,15 +95,15 @@ function fixedIn(vuln: Obj, pkg: string): string | null {
 
 /** Converte o relatório do OSV-Scanner, copiando só campos conhecidos. */
 export function normalizeOsv(raw: unknown, root: string): OsvFinding[] {
-  if (!isObj(raw)) throw new OsvError("relatório inválido");
+  if (!isObj(raw)) throw new OsvError("invalid report");
   const prefix = `${root.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
   const out: OsvFinding[] = [];
   for (const r of list(raw.results)) {
-    if (!isObj(r) || !isObj(r.source)) throw new OsvError("resultado inválido");
+    if (!isObj(r) || !isObj(r.source)) throw new OsvError("invalid result");
     let file = str(r.source.path).replace(/\\/g, "/");
     if (file.startsWith(prefix)) file = file.slice(prefix.length);
     for (const p of list(r.packages)) {
-      if (!isObj(p) || !isObj(p.package)) throw new OsvError("pacote inválido");
+      if (!isObj(p) || !isObj(p.package)) throw new OsvError("invalid package");
       const pkg = str(p.package.name);
       // pontuação máxima por grupo de identificadores equivalentes
       const scores = new Map<string, number>();
@@ -115,7 +115,7 @@ export function normalizeOsv(raw: unknown, root: string): OsvFinding[] {
         }
       }
       for (const v of list(p.vulnerabilities)) {
-        if (!isObj(v)) throw new OsvError("vulnerabilidade inválida");
+        if (!isObj(v)) throw new OsvError("invalid vulnerability");
         const id = str(v.id);
         const cvss = scores.get(id) ?? null;
         const level = isObj(v.database_specific)
@@ -155,7 +155,7 @@ export async function assertPinnedOsv(rt: OsvRuntime): Promise<void> {
   const first = out.split("\n")[0]?.trim() ?? "";
   if (first !== `osv-scanner version: ${OSV_VERSION}`) {
     throw new OsvError(
-      `OSV-Scanner fora da versão fixada: esperado ${OSV_VERSION}, veio "${first}"`,
+      `OSV-Scanner is not the pinned version: expected ${OSV_VERSION}, got "${first}"`,
     );
   }
 }
@@ -189,17 +189,17 @@ export async function runOsv(
     }, rt.timeoutMs);
     const code = await proc.exited;
     clearTimeout(timer);
-    if (timedOut) throw new OsvError("OSV-Scanner excedeu o tempo limite");
+    if (timedOut) throw new OsvError("OSV-Scanner timed out");
     // 0 = sem achados, 1 = achados, 128 = nenhum pacote encontrado
     if (code === 128) return [];
     if (code !== 0 && code !== 1) {
-      throw new OsvError(`OSV-Scanner saiu com código ${code}`);
+      throw new OsvError(`OSV-Scanner exited with code ${code}`);
     }
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(reportPath, "utf8"));
     } catch {
-      throw new OsvError("relatório do OSV-Scanner ilegível");
+      throw new OsvError("unreadable OSV-Scanner report");
     }
     return normalizeOsv(raw, root);
   } finally {

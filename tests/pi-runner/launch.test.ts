@@ -47,7 +47,7 @@ afterEach(() => {
 });
 
 describe("prepareSandbox", () => {
-  test("cria cwd vazio, fora da árvore, com models.json para o proxy", () => {
+  test("creates an empty cwd outside the tree, with models.json for the proxy", () => {
     dirs = prepareSandbox(job(), rt());
     expect(dirs.workDir.startsWith(tree)).toBe(false);
     expect(existsSync(dirs.workDir)).toBe(true);
@@ -62,14 +62,14 @@ describe("prepareSandbox", () => {
     );
   });
 
-  test("cleanup remove tudo", () => {
+  test("cleanup removes everything", () => {
     dirs = prepareSandbox(job(), rt());
     const { workDir } = dirs;
     dirs.cleanup();
     expect(existsSync(workDir)).toBe(false);
   });
 
-  test("recusa sandboxBase dentro da árvore ou contendo a árvore", () => {
+  test("refuses a sandboxBase inside the tree or containing the tree", () => {
     const inner = join(tree, "sbx");
     mkdirSync(inner);
     expect(() => prepareSandbox(job(), rt({ sandboxBase: inner }))).toThrow();
@@ -78,7 +78,7 @@ describe("prepareSandbox", () => {
 });
 
 describe("buildInvocation", () => {
-  test("flags de isolamento do M-20", () => {
+  test("M-20 isolation flags", () => {
     dirs = prepareSandbox(job(), rt());
     const { cmd } = buildInvocation(job(), rt(), dirs);
     for (const f of [
@@ -97,7 +97,7 @@ describe("buildInvocation", () => {
     expect(cmd.slice(-2)).toEqual(["--", "review"]);
   });
 
-  test("tools = exatamente a allowlist do modo", () => {
+  test("tools = exactly the mode allowlist", () => {
     dirs = prepareSandbox(job(), rt());
     const scan = toolsOf(buildInvocation(job(), rt(), dirs).cmd);
     expect(scan).not.toContain("bash");
@@ -109,7 +109,7 @@ describe("buildInvocation", () => {
     expect(fix).not.toContain("write");
   });
 
-  test("skills só por caminho explícito do worker", () => {
+  test("skills only by explicit path from the worker", () => {
     dirs = prepareSandbox(job(), rt());
     const { cmd } = buildInvocation(
       job({ skills: ["/pkg/skills/a"] }),
@@ -119,7 +119,7 @@ describe("buildInvocation", () => {
     expect(cmd[cmd.indexOf("--skill") + 1]).toBe("/pkg/skills/a");
   });
 
-  test("ambiente construído do zero: chaves do processo não chegam ao Pi", () => {
+  test("environment built from scratch: process keys do not reach Pi", () => {
     process.env.DEEPSEEK_API_KEY = "sk-secret";
     process.env.GITHUB_TOKEN = "ghp_secret";
     try {
@@ -135,7 +135,7 @@ describe("buildInvocation", () => {
     }
   });
 
-  test("recusa variável sensível vinda do systemEnv", () => {
+  test("refuses a sensitive variable coming from systemEnv", () => {
     dirs = prepareSandbox(job(), rt());
     expect(() =>
       buildInvocation(
@@ -146,7 +146,7 @@ describe("buildInvocation", () => {
     ).toThrow();
   });
 
-  test("cwd é o diretório de trabalho, fora da árvore", () => {
+  test("cwd is the work directory, outside the tree", () => {
     dirs = prepareSandbox(job(), rt());
     const inv = buildInvocation(job(), rt(), dirs);
     expect(inv.cwd).toBe(dirs.workDir);

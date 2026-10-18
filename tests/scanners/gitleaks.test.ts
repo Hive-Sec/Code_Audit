@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe("gitleaksArgs", () => {
-  test("flags fixas: mascara total, config explícita, sem cor nem banner", () => {
+  test("fixed flags: full redaction, explicit config, no color or banner", () => {
     const a = gitleaksArgs("/t", "/c.toml", "/r.json", 5);
     expect(a[0]).toBe("dir");
     expect(a).toContain("--redact=100");
@@ -64,14 +64,14 @@ describe("normalizeGitleaks", () => {
     ...over,
   });
 
-  test("remove o prefixo da raiz e não carrega Secret nem Match", () => {
+  test("strips the root prefix and carries neither Secret nor Match", () => {
     const [f] = normalizeGitleaks([entry()], "/t");
     expect(f?.file).toBe("a.txt");
     expect(JSON.stringify(f)).not.toContain("Secret");
     expect(JSON.stringify(f)).not.toContain("Match");
   });
 
-  test("falha fechado se o segredo vier sem máscara", () => {
+  test("fails closed if the secret comes unmasked", () => {
     expect(() => normalizeGitleaks([entry({ Secret: GH })], "/t")).toThrow(
       GitleaksError,
     );
@@ -80,16 +80,16 @@ describe("normalizeGitleaks", () => {
     );
   });
 
-  test("relatório que não é lista é recusado", () => {
+  test("a report that is not a list is refused", () => {
     expect(() => normalizeGitleaks({}, "/t")).toThrow(GitleaksError);
   });
 });
 
 // no CI o binário é instalado pelo workflow; localmente, sem ele, os testes são pulados
 describe.skipIf(!Bun.which("gitleaks") && !process.env.CI)(
-  "runGitleaks (binário real 8.30.1)",
+  "runGitleaks (real binary 8.30.1)",
   () => {
-    test("acha segredos, mascarados, com caminho relativo", async () => {
+    test("finds secrets, masked, with a relative path", async () => {
       mkdirSync(join(tree, "src"));
       writeFileSync(join(tree, "src/a.txt"), `token = "${GH}"\nAWS=${AWS}\n`);
       const found = await runGitleaks(tree, rt());
@@ -103,7 +103,7 @@ describe.skipIf(!Bun.which("gitleaks") && !process.env.CI)(
       expect(json).not.toContain(AWS);
     });
 
-    test(".gitleaks.toml da árvore não desliga regras", async () => {
+    test(".gitleaks.toml from the tree does not turn rules off", async () => {
       writeFileSync(join(tree, "a.txt"), `token = "${GH}"\n`);
       writeFileSync(
         join(tree, ".gitleaks.toml"),
@@ -113,14 +113,14 @@ describe.skipIf(!Bun.which("gitleaks") && !process.env.CI)(
       expect(found.length).toBe(1);
     });
 
-    test("árvore limpa devolve lista vazia e o diretório de trabalho é limpo", async () => {
+    test("a clean tree returns an empty list and the work directory is cleaned", async () => {
       writeFileSync(join(tree, "a.txt"), "nada aqui\n");
       expect(await runGitleaks(tree, rt())).toEqual([]);
       const { readdirSync } = await import("node:fs");
       expect(readdirSync(work)).toEqual([]);
     });
 
-    test("binário ausente ou de outra versão é recusado", async () => {
+    test("a missing or different-version binary is refused", async () => {
       await expect(
         runGitleaks(tree, rt({ bin: join(work, "nao-existe") })),
       ).rejects.toThrow();

@@ -54,7 +54,7 @@ afterEach(() => {
 });
 
 describe("trivyArgs", () => {
-  test("offline, sem segredos, sem nenhuma atualização", () => {
+  test("offline, no secrets, no updates", () => {
     const a = trivyArgs("/t", "/db", "/r.json");
     expect(a[a.indexOf("--scanners") + 1]).toBe("vuln,misconfig,license");
     for (const f of [
@@ -72,11 +72,11 @@ describe("trivyArgs", () => {
 });
 
 describe("normalizeTrivy", () => {
-  test("sem Results devolve lista vazia", () => {
+  test("without Results returns an empty list", () => {
     expect(normalizeTrivy({}, "/t")).toEqual([]);
   });
 
-  test("copia só campos conhecidos e não carrega código nem descrição", () => {
+  test("copies only known fields and carries neither code nor description", () => {
     const f = normalizeTrivy(
       {
         Results: [
@@ -114,7 +114,7 @@ describe("normalizeTrivy", () => {
     expect(JSON.stringify(f)).not.toContain(GH);
   });
 
-  test("recusa se o Trivy devolver segredos", () => {
+  test("refuses if Trivy returns secrets", () => {
     expect(() =>
       normalizeTrivy(
         { Results: [{ Target: "a", Secrets: [{ Match: "x" }] }] },
@@ -123,14 +123,14 @@ describe("normalizeTrivy", () => {
     ).toThrow(TrivyError);
   });
 
-  test("relatório inválido é recusado", () => {
+  test("an invalid report is refused", () => {
     expect(() => normalizeTrivy([], "/t")).toThrow(TrivyError);
   });
 });
 
-describe.skipIf(!hasDb)("runTrivy (binário real, base local)", () => {
+describe.skipIf(!hasDb)("runTrivy (real binary, local database)", () => {
   setDefaultTimeout(120000);
-  test("vulnerabilidade, misconfig, e o segredo da árvore não aparece", async () => {
+  test("vulnerability, misconfig, and the tree secret does not appear", async () => {
     writeFileSync(
       join(tree, "package-lock.json"),
       JSON.stringify({
@@ -161,7 +161,7 @@ describe.skipIf(!hasDb)("runTrivy (binário real, base local)", () => {
     expect(readdirSync(work)).toEqual([]);
   });
 
-  test("sem base local falha em vez de tentar baixar", async () => {
+  test("without a local database it fails instead of trying to download", async () => {
     await expect(runTrivy(tree, rt({ cacheDir: work }))).rejects.toThrow(
       TrivyError,
     );
