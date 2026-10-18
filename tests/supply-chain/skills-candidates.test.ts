@@ -13,7 +13,6 @@ interface Candidate {
     | "conditional"
     | "rejected"
     | "reference-only"
-    | "pending-full-review"
     | "rejected-use-as-d22-reference";
   reason?: string;
   adaptations?: string[];
@@ -56,12 +55,12 @@ describe("D-23: pool of third-party skills", () => {
     }
   });
 
-  test("pending-full-review never ships without the person reading every file first", () => {
-    for (const c of file.candidates.filter(
-      (x) => x.status === "pending-full-review",
-    )) {
-      expect(c.content_review).toMatch(/NÃO|não está cumprido/);
-    }
+  test("a reference-only language pack is never mistaken for a copy-ready skill", () => {
+    const c = file.candidates.find(
+      (x) => x.id === "jeffallan-claude-skills-lang-pack",
+    );
+    expect(c?.status).toBe("reference-only");
+    expect(c?.reason?.length).toBeGreaterThan(10);
   });
 
   test("the first release has at least one shortlisted skill for each language of D-06", () => {

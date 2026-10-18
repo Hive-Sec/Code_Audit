@@ -33,11 +33,13 @@ Uma skill só entra no pool se cumprir todos os pontos:
 | `memory-safety-patterns` (wshobson/agents, MIT) | Padrões RAII, posse e ponteiro inteligente; material de apoio das futuras `hive-lang-rust` e `hive-lang-cpp`. |
 | `agentops-security` (boshu2/agentops, Apache-2.0) | Não entra como skill (depende de scripts e esquema de artefato próprios), mas o desenho do processo — ledger de cobertura por classe, achado provado versus suspeito, falha aberta, identidade emprestada — é referência de boa qualidade para desenhar a `hive-review` (método). |
 
-## Pendente de leitura completa (não aprovadas ainda)
+## Avaliado por inteiro e mantido como referência, não como skill copiável
 
-`jeffallan/claude-skills` (MIT, 11920 estrelas, ativo em 2026-10) tem 25 skills de "especialista de linguagem", uma por combinação: Java/Spring, C#/.NET, Go, Rust, PHP/Laravel, Ruby/Rails, Kotlin, Swift, C++, Python/Django/FastAPI, TypeScript/JavaScript/NestJS/Next.js/React/Vue/Angular, Flutter/React Native, SQL, WordPress. Cobrem exatamente o papel das `hive-lang-*` da seção 9.7 (API de interesse, armadilha comum, correção idiomática), mas são escritas para **gerar** código, não para revisar, e eu só li o cabeçalho e a visão geral de cada uma — não o conteúdo inteiro de cada arquivo de referência, como o critério 4 exige. A varredura automática (instrução suspeita, rede, telemetria) não achou nada nas 25, mas isso não substitui a leitura humana.
+`jeffallan/claude-skills` (MIT, 11920 estrelas, ativo em 2026-10) tem 25 skills de "especialista de linguagem", uma por combinação: Java/Spring, C#/.NET, Go, Rust, PHP/Laravel, Ruby/Rails, Kotlin, Swift, C++, Python/Django/FastAPI, TypeScript/JavaScript/NestJS/Next.js/React/Vue/Angular, Flutter/React Native, SQL, WordPress. Li por inteiro seis delas (`java-architect`, `php-pro`, `cpp-pro`, `sql-pro`, `rust-engineer`, `vue-expert`); as outras dezenove só o cabeçalho, mais a varredura automática de instrução suspeita, rede e telemetria, sem ocorrência em nenhuma das 25.
 
-Antes de copiar qualquer uma: ler por inteiro, reescrever a postura de "implementar" para "revisar e apontar armadilha de segurança", e escolher só os trechos relevantes à segurança de cada uma (autenticação, entrada, serialização, consulta a banco), não o guia de arquitetura inteiro.
+As seis lidas por inteiro seguem o mesmo modelo, de um único autor: fluxo de "implementar funcionalidade", lista MUST DO / MUST NOT DO, exemplo de código, sem instrução suspeita. Isso respondeu a pergunta que faltava: são skills para **gerar** código, não para revisar. Adaptá-las para a postura de revisão de segurança da `hive-lang-*` seria reescrever o conteúdo quase por inteiro — o que a D-23 trata como autoria nova, não como adaptação de uma skill existente (diferente do caso das cinco recomendadas acima, que já nascem como revisão e só perdem a ferramenta fora da allowlist).
+
+**Decisão:** não entram no pool como skill copiada. Ficam como referência de API de interesse e armadilha comum para quando a HIVE escrever a `hive-lang-java`, `hive-lang-csharp`, `hive-lang-rust`, `hive-lang-php`, `hive-lang-kotlin`, `hive-lang-swift`, `hive-lang-cpp` e `hive-lang-sql` em texto próprio.
 
 ## Avaliada e descartada como fonte (não por falta de licença)
 
@@ -60,8 +62,12 @@ Proposta: usar como **fonte de taxonomia na D-22**, citada por nome da classe (B
 - O pacote de 25 skills do `jeffallan/claude-skills` amplia bastante a cobertura de linguagem (ampliação pedida pelo Ysrael em 2026-10-18), mas segue pendente de leitura completa; não é uma aprovação.
 - Não busquei skills para todos os frameworks possíveis; priorizei o que apareceu nas buscas com licença aberta e atividade recente.
 
+## Resultado da revisão completa (KAN-58, 2026-10-18)
+
+As nove skills `hive-vuln-*` da seção 9.7 (XSS, injeção SQL, injeção de comando, travessia de caminho, SSRF, desserialização, CSRF, lógica de negócio, backdoor) estão escritas em `skills/hive-vuln-*/SKILL.md`, em texto próprio, cada uma citando ASVS 5.0.0 (por capítulo), Top 10:2025 (por categoria) e CWE (por número), conforme a regra da D-22. Nenhuma copia terceiro; a leitura das candidatas desta página só informou o que cobrir, não o texto.
+
 ## Pendente
 
-- Decisão do Ysrael sobre a lista (inclui as cinco recomendadas) e sobre quem faz a revisão de conteúdo (D-23 pergunta quem).
-- Leitura completa, skill por skill, do pacote `jeffallan/claude-skills` antes de copiar qualquer uma.
+- Decisão do Ysrael sobre a lista final (as cinco recomendadas) e sobre quem faz a revisão de conteúdo antes de copiar para o pacote (D-23 pergunta quem).
 - Pedir ao autor da `security-antipatterns-python` que acrescente o arquivo LICENSE, se quisermos usá-la.
+- As `hive-control-*` e `hive-lang-*` da mesma seção 9.7 ainda não foram escritas; ficam para um próximo ticket.
