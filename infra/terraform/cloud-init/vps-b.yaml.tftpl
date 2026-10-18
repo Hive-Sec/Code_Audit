@@ -1,0 +1,72 @@
+#cloud-config
+# VPS B (worker, sandbox, proxy de inferência). Descartável: nada de cliente fica em disco (RNF-25).
+hostname: hive-b
+package_update: true
+package_upgrade: true
+packages:
+  - nftables
+  - podman
+  - uidmap
+  - passt
+  - slirp4netns
+  - jq
+  - curl
+  - chrony
+  - fail2ban
+  - unattended-upgrades
+
+users:
+  - name: hive-admin
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: true
+    ssh_authorized_keys:
+%{ for k in ssh_keys ~}
+      - ${k}
+%{ endfor ~}
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/99-hive.conf
+    permissions: "0644"
+    content: |
+      ${indent(6, sshd_conf)}
+  - path: /etc/nftables.conf
+    permissions: "0644"
+    content: |
+      ${indent(6, nftables)}
+  - path: /usr/local/sbin/hive-github-ranges.sh
+    permissions: "0755"
+    content: |
+      ${indent(6, github_script)}
+  - path: /etc/systemd/system/hive-github-ranges.service
+    permissions: "0644"
+    content: |
+      ${indent(6, github_service)}
+  - path: /etc/systemd/system/hive-github-ranges.timer
+    permissions: "0644"
+    content: |
+      ${indent(6, github_timer)}
+
+runcmd:
+  # Contas de serviço sem login, com UID fixo (as regras do nftables dependem deles)
+  - groupadd --system --gid 990 hive-fetch
+  - useradd --system --uid 990 --gid 990 --shell /usr/sbin/nologin --no-create-home hive-fetch
+  - groupadd --system --gid 991 hive-sandbox
+  - useradd --system --uid 991 --gid 991 --shell /usr/sbin/nologin --create-home --home-dir /var/lib/hive-sandbox hive-sandbox
+  - groupadd --system --gid 992 hive-proxy
+  - useradd --system --uid 992 --gid 992 --shell /usr/sbin/nologin --no-create-home hive-proxy
+  - groupadd --system --gid 993 hive-worker
+  - useradd --system --uid 993 --gid 993 --shell /usr/sbin/nologin --create-home --home-dir /var/lib/hive-worker hive-worker
+  # Podman sem root para o dono dos sandboxes
+  - echo "hive-sandbox:100000:65536" >> /etc/subuid
+  - echo "hive-sandbox:100000:65536" >> /etc/subgid
+  - loginctl enable-linger hive-sandbox
+  # IPv6 desligado no host: toda a política de rede é IPv4
+  - printf 'net.ipv6.conf.all.disable_ipv6 = 1\nnet.ipv6.conf.default.disable_ipv6 = 1\n' > /etc/sysctl.d/99-hive.conf
+  - sysctl --system
+  - systemctl restart ssh
+  - systemctl enable --now nftables
+  - systemctl daemon-reload
+  - systemctl enable --now hive-github-ranges.timer
+  - systemctl enable --now fail2ban chrony
