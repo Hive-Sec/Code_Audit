@@ -5,6 +5,7 @@
   "scripts": {
     "lint": "biome check .",
     "test": "bun test",
+    "supply-chain": "bun scripts/supply-chain.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun"
   },
   "devDependencies": {
