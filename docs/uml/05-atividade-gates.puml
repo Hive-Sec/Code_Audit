@@ -1,0 +1,40 @@
+' Aplica-se a RF-PRQ (gate 3), RF-IA (Fix) e RF-CON-05 (três gates)
+@startuml
+title Atividade — três gates (escopo, execução, PR)
+|Cliente|
+start
+:Dispara job (Botão Revisar / varredura);
+:Confirma escopo no **gate 1**;
+|Sistema|
+:Fila + reserva de crédito;
+:FETCH (clone raso, rede só p/ GitHub);
+:SCAN (sandbox sem rede);
+:ANALYZE (triagem + IA, saída só p/ proxy);
+:Normaliza findings (C13);
+:Relatório + progresso (**gate 2** — execução);
+if (Modo correção — Botão Fix?) then (sim)
+  :Worker edita até o diff (sem intervenção);
+  :Verificação pós-correção\n(reexecuta scanner na cópia corrigida);
+  if (Elimina o finding e não cria novo?) then (sim)
+    :Encaminha ao **gate 3**;
+  else (não)
+    :Descarta diff — não segue ao gate 3;
+    stop
+  endif
+else (não)
+  :F1 — entrega apenas relatório;
+  stop
+endif
+|Cliente|
+if (Aprova o diff no **gate 3**?) then (sim)
+  :Aprova por finding ou em lote;
+  |Sistema|
+  :Publisher valida diff\n(arquivos do finding, tamanho, sem binários/CI);
+  :Abre PR em branch hive/security/<id>\n(token de escrita, vida curta);
+  :Webhook sincroniza estado da PR no finding;
+  stop
+else (não)
+  :Sem escrita no repositório do cliente;
+  stop
+endif
+@enduml

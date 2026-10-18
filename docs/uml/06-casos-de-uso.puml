@@ -1,0 +1,41 @@
+' Aplica-se a RF-AUT / RF-CON / RF-ADM — atores e fronteiras (F1 x F3)
+@startuml
+title Casos de uso — console (F1 interno, F3 autosserviço)
+left to right direction
+skinparam actorStyle awesome
+
+actor "Cliente" as CL
+actor "Analista HIVE\n(F1)" as AN
+actor "Administrador HIVE" as AD
+
+rectangle "Console (NestJS)" {
+  usecase "Login com GitHub" as U1
+  usecase "Conectar repositório" as U2
+  usecase "Disparar varredura" as U3
+  usecase "Acompanhar progresso" as U4
+  usecase "Revisar findings" as U5
+  usecase "Aprovar PR (gate 3)" as U6
+  usecase "Emitir relatório" as U7
+  usecase "Recarregar créditos" as U8
+  usecase "Atribuir crédito" as U9
+  usecase "Kill switch (global/tenant/job)" as U10
+  usecase "Break-glass (leitura de evidência)" as U11
+}
+
+CL --> U1
+CL --> U2
+CL --> U3
+CL --> U4
+CL --> U5
+CL --> U6
+CL --> U7
+CL --> U8
+AN --> U3
+AN --> U4
+AN --> U5
+AN --> U6
+AN --> U7
+AD --> U9
+AD --> U10
+AD --> U11
+@enduml

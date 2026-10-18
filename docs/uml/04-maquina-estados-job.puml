@@ -1,0 +1,42 @@
+' Aplica-se a RF-JOB (claim/heartbeat/cancelamento/tetos) — máquina de estados do job
+@startuml
+title Estados do job — RF-JOB
+skinparam stateStartColor lemonChiffon
+skinparam stateEndColor gold
+
+[*] --> ENFILEIRADO
+ENFILEIRADO --> REIVINDICADO : claim (mTLS)
+REIVINDICADO --> FETCHING : inicia estágios
+FETCHING --> SCANNING : clone pronto
+SCANNING --> ANALYZING : varredura offline ok
+ANALYZING --> PUBLICANDO : Fix aprovado (gate 3)
+ANALYZING --> CONCLUIDO : F1 — só relatório
+PUBLICANDO --> CONCLUIDO : PR aberta
+
+ENFILEIRADO --> CANCELADO : usuário cancela
+REIVINDICADO --> CANCELADO : usuário cancela
+FETCHING --> CANCELADO : usuário cancela
+SCANNING --> CANCELADO : usuário cancela
+ANALYZING --> CANCELADO : usuário cancela
+note right of CANCELADO
+  cancelamento só antes de PUBLICANDO;
+  libera reserva e descarta clone
+end note
+
+REIVINDICADO --> ENFILEIRADO : heartbeat perdido\n(tentativa contada até P-08)
+FETCHING --> ENFILEIRADO : retry
+SCANNING --> ENFILEIRADO : retry
+ANALYZING --> ENFILEIRADO : retry
+
+FETCHING --> FALHOU : erro fatal
+SCANNING --> FALHOU : erro fatal
+ANALYZING --> FALHOU : teto de duração / tokens\n(resultado parcial, cobra só o consumido)
+
+FALHOU --> [*]
+CANCELADO --> [*]
+CONCLUIDO --> [*]
+note bottom of CONCLUIDO
+  qualquer estado final: descartar clone e
+  diretório de trabalho + registrar comprovante
+end note
+@enduml

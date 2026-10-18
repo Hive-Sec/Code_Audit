@@ -1,0 +1,43 @@
+' Aplica-se à seção 3.2 "Componentes e onde rodam" — C1..C13 + proxy
+@startuml
+title Componentes de implementação — HIVE Code Audit v2.0
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+
+package "VPS A — plano de controle (guarda identidade, cobrança, token de escrita)" {
+  component "C1 Console web\n(NestJS + bun LTS)" as C1
+  component "C2 Integração GitHub\n(GitHub App)" as C2
+  component "C3 Orquestrador e API\n(Postgres SKIP LOCKED + mTLS)" as C3
+  component "C7 Publisher\n(valida diff, token de escrita)" as C7
+  component "C8 Relatório\n(SARIF/JSON/PDF)" as C8
+  component "C9/C10 Créditos e pagamento\n(ledger + gateway)" as C9
+  component "C11/C12 Tenancy e criptografia\n(RLS + envelope por tenant)" as C11
+}
+
+package "VPS B — execução (roda código de terceiro, nada de valor)" {
+  component "C4 Worker e sandbox\n(bun + Pi upstream)" as C4
+  component "C5 Scanners\ngitleaks · Trivy · OSV" as C5
+  component "C6 Motor de revisão\n(Pi + pacote HIVE)" as C6
+  component "C13 Normalizador\ndeduplica e mascara" as C13
+  component "Proxy de inferência\n(host, fora do sandbox)" as P
+}
+
+component "GitHub\n(repositório do cliente)" as GH
+component "Provedor de modelo" as MOD
+
+C1 --> C3 : API / SSE (progresso)
+C2 --> C3 : webhooks + tokens por job
+C3 --> C4 : mTLS — claim, heartbeat, result
+C4 --> C5 : scanners como ferramentas da extensão
+C4 --> C6 : triagem + análise
+C6 --> C13 : findings normalizados
+C4 --> P : saída do ANALYZE (único destino)
+P --> MOD : inferência (chave no proxy)
+C3 --> C8 : dados do relatório
+C3 --> C9 : reserva / débito de crédito
+C3 --> C11 : RLS por tenant
+C7 --> C3 : diff validado
+C7 --> GH : branch + PR (token de escrita)
+C4 --> GH : clone raso (token de leitura)
+C2 --> GH : instalação por repositório
+@enduml

@@ -1,0 +1,37 @@
+' Aplica-se à seção 3.1 "Estágios do job" + RF-JOB + RF-PRQ
+@startuml
+title Sequência do job (FETCH → SCAN → ANALYZE → PUBLISH)
+actor "Cliente / Analista" as U
+participant "C1 Console" as C1
+participant "C3 Orquestrador" as C3
+participant "C4 Worker (VPS B)" as W
+participant "Sandbox\n(C5/C6/C13)" as S
+participant "Proxy inferência" as P
+participant "Provedor" as M
+participant "C7 Publisher" as C7
+participant "GitHub" as G
+
+U -> C1 : confirma escopo (gate 1)
+C1 -> C3 : cria job
+C3 -> C3 : reserva crédito + enfileira
+W -> C3 : claim + heartbeat (mTLS)
+W -> G : FETCH — clone raso (token leitura)
+W -> S : monta clone em volume read-only
+S -> S : SCAN — gitleaks, Trivy, OSV (sem rede)
+S -> S : ANALYZE — triagem + IA (saída só p/ proxy)
+S -> P : trechos selecionados
+P -> M : inferência (chave guardada no proxy)
+M --> P : resposta
+P --> S : tokens + resultado
+S -> S : C13 normaliza + mascara findings
+W -> C3 : result (findings)
+C3 -> C1 : relatório + progresso (SSE)
+C1 -> U : findings + gate 3 (aprovar PR)
+U -> C1 : aprova diff por finding ou lote
+C1 -> C3 : autoriza publish
+C3 -> C7 : solicita branch + PR
+C7 -> C7 : valida diff (arquivos, tamanho, sem binários/CI)
+C7 -> G : branch hive/security/<id> + PR (token escrita)
+G --> C3 : webhook status da PR
+C3 --> U : estado refletido no finding
+@enduml

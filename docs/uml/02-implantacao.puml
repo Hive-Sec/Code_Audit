@@ -1,0 +1,37 @@
+' Aplica-se à seção 3.3 "Fluxos de rede entre as peças"
+@startuml
+title Implantação — nós e protocolos (seção 3.3)
+skinparam nodeStyle rectangle
+
+node "VPS A" {
+  artifact "NestJS console + API" as AAPI
+  artifact "Orquestrador\n(fila Postgres)" as AORQ
+  artifact "Publisher" as APUB
+  artifact "Relatório" as ARPT
+  database "Postgres\n(RLS + envelope)" as ADB
+  artifact "Redis\n(limitador)" as ARED
+}
+
+node "VPS B" {
+  artifact "Worker (bun + Pi)" as BWRK
+  node "Sandbox por job\n(container sem privilégio)" {
+    artifact "Scanners + Normalizador" as BSND
+  }
+  artifact "Proxy de inferência\n(host)" as BPRX
+}
+
+node "GitHub" as GHN
+node "Provedor de modelo" as MODN
+node "Gateway de pagamento\n(Stripe: cartão + Pix)" as PAYN
+node "Fontes das bases\n(Trivy / OSV)" as BASN
+
+' rede / protocolo de cada aresta (3.3)
+"Internet" ..> AAPI : HTTPS · sessão opaca\nwebhooks assinados
+BWRK --> AORQ : HTTPS + cert. de cliente\nclaim, heartbeat, result, bases
+BWRK --> GHN : HTTPS · token de leitura (clone)
+BPRX --> MODN : HTTPS · chave no proxy
+APUB --> GHN : HTTPS · token de escrita (branch + PR)
+AAPI --> PAYN : HTTPS · checkout / status
+AORQ --> BASN : HTTPS · bases (agendado)
+note bottom of BWRK : nenhuma porta de entrada em VPS B
+@enduml

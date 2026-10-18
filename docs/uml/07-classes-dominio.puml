@@ -1,0 +1,118 @@
+' Aplica-se a RF-TEN / RF-CRD / RF-FND — modelo de dados (Postgres + NestJS)
+@startuml
+title Modelo de domínio — NestJS / Postgres
+
+class Tenant {
+  id
+  nome
+  saldoCréditos
+  chaveEnvelope
+}
+
+class Usuario {
+  id
+  githubId
+  role
+}
+
+class Repositorio {
+  id
+  url
+  permissõesGitHub
+}
+
+class Job {
+  id
+  commitAlvo
+  estado
+  tentativas
+  créditosReservados
+  métricas
+}
+
+class Finding {
+  id
+  fingerprint
+  severidade
+  confiança
+  estado
+  CWE
+  skillRef
+}
+
+class LancamentoCredito {
+  id
+  tipo
+  valor
+  motivo
+}
+
+class Relatorio {
+  id
+  formato
+  idioma
+}
+
+class PR {
+  id
+  branch
+  estado
+  url
+}
+
+enum JobEstado {
+  ENFILEIRADO
+  REIVINDICADO
+  FETCHING
+  SCANNING
+  ANALYZING
+  PUBLICANDO
+  CONCLUIDO
+  FALHOU
+  CANCELADO
+}
+
+enum FindingEstado {
+  aberto
+  emCorrecao
+  PRAberta
+  corrigido
+  falsoPositivo
+  riscoAceito
+}
+
+enum Severidade {
+  critica
+  alta
+  media
+  baixa
+}
+
+enum Confianca {
+  alta
+  media
+  baixa
+}
+
+enum TipoLancamento {
+  reserva
+  debito
+  estorno
+  recarga
+  ajuste
+}
+
+Job --> JobEstado
+Finding --> FindingEstado
+Finding --> Severidade
+Finding --> Confianca
+LancamentoCredito --> TipoLancamento
+
+Tenant "1" *-- "*" Usuario
+Tenant "1" *-- "*" Repositorio
+Tenant "1" *-- "*" LancamentoCredito
+Repositorio "1" *-- "*" Job
+Job "1" *-- "*" Finding
+Finding "1" o-- "0..1" PR
+Job "1" o-- "0..1" Relatorio
+@enduml
