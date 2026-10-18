@@ -115,7 +115,7 @@ function bestCvss(v: unknown): number | null {
  * das misconfigurações (`CauseMetadata.Code`) e qualquer campo de segredo ficam de fora.
  */
 export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
-  if (!isObj(raw)) throw new TrivyError("relatório inválido");
+  if (!isObj(raw)) throw new TrivyError("invalid report");
   const prefix = `${root.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
   const rel = (p: string) => {
     const f = p.replace(/\\/g, "/");
@@ -124,10 +124,10 @@ export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
   const out: TrivyFinding[] = [];
   // Trivy omite "Results" quando não há nada a reportar
   for (const r of list(raw.Results)) {
-    if (!isObj(r)) throw new TrivyError("resultado inválido");
+    if (!isObj(r)) throw new TrivyError("invalid result");
     const file = rel(str(r.Target));
     for (const v of list(r.Vulnerabilities)) {
-      if (!isObj(v)) throw new TrivyError("vulnerabilidade inválida");
+      if (!isObj(v)) throw new TrivyError("invalid vulnerability");
       out.push({
         scanner: "trivy",
         kind: "vulnerability",
@@ -145,7 +145,7 @@ export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
       });
     }
     for (const m of list(r.Misconfigurations)) {
-      if (!isObj(m)) throw new TrivyError("misconfiguração inválida");
+      if (!isObj(m)) throw new TrivyError("invalid misconfiguration");
       const cause = isObj(m.CauseMetadata) ? m.CauseMetadata : {};
       out.push({
         scanner: "trivy",
@@ -159,7 +159,7 @@ export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
       });
     }
     for (const l of list(r.Licenses)) {
-      if (!isObj(l)) throw new TrivyError("licença inválida");
+      if (!isObj(l)) throw new TrivyError("invalid license");
       out.push({
         scanner: "trivy",
         kind: "license",
@@ -172,9 +172,7 @@ export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
     }
     // segredos nunca entram: o gitleaks é a única fonte (M-08)
     if (list(r.Secrets).length > 0) {
-      throw new TrivyError(
-        "o Trivy devolveu segredos: detecção deveria estar desligada",
-      );
+      throw new TrivyError("Trivy returned secrets: detection should be off");
     }
   }
   return out;
@@ -191,7 +189,7 @@ export async function assertPinnedTrivy(rt: TrivyRuntime): Promise<void> {
   await p.exited;
   if (out.split("\n")[0]?.trim() !== `Version: ${TRIVY_VERSION}`) {
     throw new TrivyError(
-      `Trivy fora da versão fixada: esperado ${TRIVY_VERSION}, veio "${out.split("\n")[0]}"`,
+      `Trivy is not the pinned version: expected ${TRIVY_VERSION}, got "${out.split("\n")[0]}"`,
     );
   }
 }
@@ -222,13 +220,13 @@ export async function runTrivy(
     }, rt.timeoutMs);
     const code = await proc.exited;
     clearTimeout(timer);
-    if (timedOut) throw new TrivyError("Trivy excedeu o tempo limite");
-    if (code !== 0) throw new TrivyError(`Trivy saiu com código ${code}`);
+    if (timedOut) throw new TrivyError("Trivy timed out");
+    if (code !== 0) throw new TrivyError(`Trivy exited with code ${code}`);
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(reportPath, "utf8"));
     } catch {
-      throw new TrivyError("relatório do Trivy ilegível");
+      throw new TrivyError("unreadable Trivy report");
     }
     return normalizeTrivy(raw, root);
   } finally {

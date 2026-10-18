@@ -49,10 +49,7 @@ export class FindingStore {
           },
         );
       }
-      throw new ToolRefusal(
-        "limit_reached",
-        "teto de findings do job atingido",
-      );
+      throw new ToolRefusal("limit_reached", "job findings limit reached");
     }
     appendFileSync(this.path, line, { mode: 0o600 });
     this.records += 1;

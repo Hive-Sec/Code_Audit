@@ -82,7 +82,7 @@ beforeEach(() => {
 });
 
 describe("finding_record", () => {
-  test("grava finding com evidência real, sem severidade nem fingerprint", async () => {
+  test("records a finding with real evidence, without severity or fingerprint", async () => {
     const { h } = setup();
     await h.findingRecord(good);
     const rec = JSON.parse(
@@ -93,13 +93,13 @@ describe("finding_record", () => {
     expect(rec.fingerprint).toBeUndefined();
   });
 
-  test("recusa sem evidência (campo ausente)", async () => {
+  test("refuses without evidence (missing field)", async () => {
     const { h } = setup();
     const { evidence: _e, ...rest } = good;
     await refuses(h.findingRecord(rest), "invalid_params");
   });
 
-  test("recusa evidência que não existe nas linhas citadas", async () => {
+  test("refuses evidence that does not exist in the cited lines", async () => {
     const { h } = setup();
     await refuses(
       h.findingRecord({ ...good, evidence: "eval(userInput)" }),
@@ -107,7 +107,7 @@ describe("finding_record", () => {
     );
   });
 
-  test("recusa evidência que existe no arquivo mas fora das linhas citadas", async () => {
+  test("refuses evidence that exists in the file but outside the cited lines", async () => {
     const { h } = setup();
     await refuses(
       h.findingRecord({ ...good, line_start: 1, line_end: 1 }),
@@ -115,7 +115,7 @@ describe("finding_record", () => {
     );
   });
 
-  test("mascara segredo antes de gravar; valor nunca vai ao disco", async () => {
+  test("masks the secret before writing; the value never reaches disk", async () => {
     const { h } = setup();
     await h.findingRecord({
       ...good,
@@ -128,7 +128,7 @@ describe("finding_record", () => {
     expect(raw).toContain("AK***OP");
   });
 
-  test("recusa caminho absoluto, .. e arquivo de credencial", async () => {
+  test("refuses absolute path, .. and credential file", async () => {
     const { h } = setup();
     await refuses(
       h.findingRecord({ ...good, file: "/etc/passwd" }),
@@ -147,7 +147,7 @@ describe("finding_record", () => {
     );
   });
 
-  test("recusa symlink que sai da árvore", async () => {
+  test("refuses a symlink that leaves the tree", async () => {
     const outside = mkdtempSync(join(tmpdir(), "hive-out-"));
     writeFileSync(join(outside, "s.txt"), "top secret\n");
     try {
@@ -168,12 +168,12 @@ describe("finding_record", () => {
     );
   });
 
-  test("recusa arquivo fora dos diretórios do gate 1", async () => {
+  test("refuses a file outside the gate 1 directories", async () => {
     const { h } = setup({ include: ["docs"] });
     await refuses(h.findingRecord(good), "out_of_scope");
   });
 
-  test("recusa campo extra e confiança fora do enum", async () => {
+  test("refuses an extra field and a confidence outside the enum", async () => {
     const { h } = setup();
     await refuses(
       h.findingRecord({ ...good, severity: "critical" }),
@@ -185,7 +185,7 @@ describe("finding_record", () => {
     );
   });
 
-  test("teto de findings: marca truncado e recusa o excedente", async () => {
+  test("findings limit: marks truncated and refuses the excess", async () => {
     const { h, store } = setup({ maxRecords: 1 });
     await h.findingRecord(good);
     await refuses(h.findingRecord(good), "limit_reached");
@@ -197,7 +197,7 @@ describe("finding_record", () => {
 });
 
 describe("injection_record", () => {
-  test("grava só posição e tipo; recusa texto livre", async () => {
+  test("records only position and kind; refuses free text", async () => {
     const { h } = setup();
     await h.injectionRecord({ path: "docs/a.md", line: 1, kind: "readme" });
     await refuses(
@@ -217,7 +217,7 @@ describe("injection_record", () => {
 });
 
 describe("scan_run e scan_results", () => {
-  test("scan_run só aceita enum; sem argumento livre", async () => {
+  test("scan_run only accepts enums; no free argument", async () => {
     const { h } = setup();
     await h.scanRun({ tool: "trivy", profile: "default" });
     expect(calls).toEqual(["run:trivy:default"]);
@@ -231,7 +231,7 @@ describe("scan_run e scan_results", () => {
     );
   });
 
-  test("scan_run tem teto de execuções", async () => {
+  test("scan_run has a run limit", async () => {
     const { h } = setup();
     for (let i = 0; i < 6; i++)
       await h.scanRun({ tool: "osv", profile: "quick" });
@@ -241,7 +241,7 @@ describe("scan_run e scan_results", () => {
     );
   });
 
-  test("scan_results recusa page fora do limite", async () => {
+  test("scan_results refuses a page out of range", async () => {
     const { h } = setup();
     await h.scanResults({ tool: "gitleaks", page: 1 });
     await refuses(
@@ -256,10 +256,10 @@ describe("scan_run e scan_results", () => {
 });
 
 describe("job_progress e job_finish", () => {
-  test("recusa texto livre e encerra: nada mais é aceito depois do finish", async () => {
+  test("refuses free text and ends: nothing is accepted after finish", async () => {
     const { h } = setup();
     await refuses(
-      h.jobProgress({ stage: "analysis", note_code: "olá mundo" }),
+      h.jobProgress({ stage: "analysis", note_code: "hello world" }),
       "invalid_params",
     );
     await h.jobProgress({ stage: "analysis", note_code: "started" });

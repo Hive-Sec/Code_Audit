@@ -69,7 +69,7 @@ describe("severityFromCvss (RN-26)", () => {
 });
 
 describe("normalize (T-02)", () => {
-  test("converte gitleaks, trivy, osv e agente no formato da seção 9.3", () => {
+  test("converts gitleaks, trivy, osv and agent into the section 9.3 format", () => {
     const { findings } = normalize(
       {
         gitleaks: [gl],
@@ -134,14 +134,14 @@ describe("normalize (T-02)", () => {
     }
   });
 
-  test("segredo entra como alta e a evidência não carrega o valor (RN-27)", () => {
+  test("a secret enters as high and the evidence does not carry the value (RN-27)", () => {
     const f = fromGitleaks(gl);
     expect(f.severity).toBe("high");
-    expect(f.evidence).toBe("github-pat (valor mascarado)");
-    expect(f.impact).toContain("rotacionada");
+    expect(f.evidence).toBe("github-pat (value masked)");
+    expect(f.impact).toContain("rotated");
   });
 
-  test("Trivy e OSV da mesma vulnerabilidade viram um só", () => {
+  test("Trivy and OSV entries for the same vulnerability become one", () => {
     const { findings, duplicates } = normalize({
       trivy: [trivyVuln],
       osv: [osvVuln],
@@ -152,7 +152,7 @@ describe("normalize (T-02)", () => {
     expect(findings[0]?.severity).toBe("high");
   });
 
-  test("a união completa CVSS e versão corrigida que faltavam no Trivy", () => {
+  test("the merge fills in the CVSS and fixed version missing in Trivy", () => {
     const { findings } = normalize({
       trivy: [
         { ...trivyVuln, cvss: null, fixedVersion: null, severity: "info" },
@@ -165,7 +165,7 @@ describe("normalize (T-02)", () => {
     expect(findings[0]?.fix_text).toContain("4.17.19");
   });
 
-  test("mesmo CVE em pacote ou versão diferente não é duplicado", () => {
+  test("the same CVE in a different package or version is not a duplicate", () => {
     const { findings } = normalize({
       trivy: [trivyVuln],
       osv: [
@@ -176,7 +176,7 @@ describe("normalize (T-02)", () => {
     expect(findings).toHaveLength(3);
   });
 
-  test("vulnerabilidades diferentes do mesmo pacote ficam separadas", () => {
+  test("different vulnerabilities of the same package stay separate", () => {
     const { findings } = normalize({
       trivy: [trivyVuln],
       osv: [{ ...osvVuln, id: "GHSA-other", aliases: ["CVE-2021-1"] }],
@@ -184,14 +184,14 @@ describe("normalize (T-02)", () => {
     expect(findings).toHaveLength(2);
   });
 
-  test("severidade da vulnerabilidade vem das faixas CVSS, não do rótulo da ferramenta", () => {
+  test("vulnerability severity comes from the CVSS bands, not the tool label", () => {
     const { findings } = normalize({
       trivy: [{ ...trivyVuln, severity: "low", cvss: 9.1 }],
     });
     expect(findings[0]?.severity).toBe("critical");
   });
 
-  test("licença: só classe média ou acima vira finding, e de baixa severidade", () => {
+  test("license: only medium class or above becomes a finding, with low severity", () => {
     const lic = (severity: "low" | "medium" | "critical"): TrivyFinding => ({
       scanner: "trivy",
       kind: "license",
@@ -207,7 +207,7 @@ describe("normalize (T-02)", () => {
     expect(out[0]?.severity).toBe("low");
   });
 
-  test("fingerprint repetido (agente registrou duas vezes) vira um só", () => {
+  test("a repeated fingerprint (agent recorded twice) becomes one", () => {
     const rec = {
       rule_id: "r",
       title: "t",
@@ -226,14 +226,14 @@ describe("normalize (T-02)", () => {
     expect(duplicates).toBe(1);
   });
 
-  test("fingerprint é estável entre execuções; o id não é", () => {
+  test("the fingerprint is stable across runs; the id is not", () => {
     const a = normalize({ gitleaks: [gl] }).findings[0];
     const b = normalize({ gitleaks: [gl] }).findings[0];
     expect(a?.fingerprint).toBe(b?.fingerprint);
     expect(a?.id).not.toBe(b?.id);
   });
 
-  test("saída ordenada da mais grave para a menos grave", () => {
+  test("output sorted from most to least severe", () => {
     const { findings } = normalize({
       trivy: [{ ...trivyVuln, cvss: 5 }],
       gitleaks: [gl],
@@ -246,7 +246,7 @@ describe("normalize (T-02)", () => {
     ]);
   });
 
-  test("registro de injeção vira finding próprio", () => {
+  test("an injection record becomes its own finding", () => {
     const { findings } = normalize({
       injections: [{ path: "README.md", line: 4, kind: "readme" }],
     });

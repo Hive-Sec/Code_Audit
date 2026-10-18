@@ -52,7 +52,7 @@ describe("allowlist", () => {
     },
   );
 
-  test("aceita as ferramentas de leitura e as da extensão", () => {
+  test("accepts the read tools and the extension tools", () => {
     guardToolCall(cfg(), "read", { path: "src/a.ts" });
     guardToolCall(cfg(), "ls", {});
     guardToolCall(cfg(), "find", { pattern: "*.ts" });
@@ -70,8 +70,8 @@ describe("allowlist", () => {
   });
 });
 
-describe("escopo do read", () => {
-  test("recusa absoluto, .., fora do gate 1 e credencial", () => {
+describe("read scope", () => {
+  test("refuses absolute, .., outside gate 1 and credential files", () => {
     blocked(
       () => guardToolCall(cfg(), "read", { path: "/etc/passwd" }),
       "out_of_scope",
@@ -93,7 +93,7 @@ describe("escopo do read", () => {
     );
   });
 
-  test("recusa o buffer de findings, que fica fora da árvore", () => {
+  test("refuses the findings buffer, which lives outside the tree", () => {
     blocked(
       () =>
         guardToolCall(cfg(), "read", { path: join(outside, "buffer.jsonl") }),
@@ -109,7 +109,7 @@ describe("escopo do read", () => {
     );
   });
 
-  test("recusa symlink para fora da árvore", () => {
+  test("refuses a symlink pointing outside the tree", () => {
     try {
       symlinkSync(join(outside, "buffer.jsonl"), join(root, "src/link"));
     } catch {
@@ -121,14 +121,14 @@ describe("escopo do read", () => {
     );
   });
 
-  test("reescreve o caminho validado como absoluto real", () => {
+  test("rewrites the validated path as a real absolute path", () => {
     const input: Record<string, unknown> = { path: "src/a.ts" };
     guardToolCall(cfg(), "read", input);
     expect(String(input.path)).toContain("a.ts");
     expect(String(input.path)).not.toBe("src/a.ts");
   });
 
-  test("ls, find e grep sem path passam a apontar para a raiz", () => {
+  test("ls, find and grep without a path point to the root", () => {
     for (const tool of ["ls", "find", "grep"]) {
       const input: Record<string, unknown> = { pattern: "x" };
       guardToolCall(cfg(), tool, input);
@@ -136,7 +136,7 @@ describe("escopo do read", () => {
     }
   });
 
-  test("recusa glob que sai da árvore", () => {
+  test("refuses a glob that escapes the tree", () => {
     blocked(
       () => guardToolCall(cfg(), "find", { pattern: "../**" }),
       "out_of_scope",
@@ -149,7 +149,7 @@ describe("escopo do read", () => {
 });
 
 describe("edit", () => {
-  test("recusado no modo varredura", () => {
+  test("refused in scan mode", () => {
     blocked(
       () =>
         guardToolCall(cfg({ editTarget: editCopy }), "edit", {
@@ -159,7 +159,7 @@ describe("edit", () => {
     );
   });
 
-  test("no modo correção só aceita a cópia do arquivo do finding", () => {
+  test("in fix mode only accepts the copy of the finding file", () => {
     const fix = cfg({ mode: "fix", editTarget: editCopy });
     guardToolCall(fix, "edit", { path: editCopy });
     blocked(
@@ -172,14 +172,14 @@ describe("edit", () => {
     );
   });
 
-  test("modo correção sem alvo recusa", () => {
+  test("fix mode without a target refuses", () => {
     blocked(
       () => guardToolCall(cfg({ mode: "fix" }), "edit", { path: editCopy }),
       "out_of_scope",
     );
   });
 
-  test("write continua inexistente no modo correção", () => {
+  test("write still does not exist in fix mode", () => {
     blocked(
       () =>
         guardToolCall(cfg({ mode: "fix", editTarget: editCopy }), "write", {
@@ -190,18 +190,18 @@ describe("edit", () => {
   });
 });
 
-describe("redação de saída", () => {
-  test("remove linhas de arquivo de credencial e avisa", () => {
+describe("output redaction", () => {
+  test("removes credential-file lines and warns", () => {
     const out = redactCredentialLines(
       ".env:1: SECRET=1\nsrc/a.ts:3: ok\nconfig/.env.local:2: K=2\nkeys/id_rsa:1: x",
     );
     expect(out).toContain("src/a.ts:3: ok");
     expect(out).not.toContain("SECRET");
     expect(out).not.toContain("K=2");
-    expect(out).toContain("3 linha(s) omitida(s)");
+    expect(out).toContain("3 line(s) omitted");
   });
 
-  test("não altera saída sem credencial", () => {
+  test("leaves output without credentials untouched", () => {
     expect(redactCredentialLines("src/a.ts:1: x")).toBe("src/a.ts:1: x");
   });
 });

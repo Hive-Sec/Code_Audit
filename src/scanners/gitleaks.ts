@@ -79,15 +79,15 @@ export function normalizeGitleaks(
   raw: unknown,
   root: string,
 ): GitleaksFinding[] {
-  if (!Array.isArray(raw)) throw new GitleaksError("relatório inválido");
+  if (!Array.isArray(raw)) throw new GitleaksError("invalid report");
   const prefix = `${root.replace(/\\/g, "/").replace(/\/+$/, "")}/`;
   return raw.map((r) => {
     if (typeof r !== "object" || r === null) {
-      throw new GitleaksError("entrada inválida no relatório");
+      throw new GitleaksError("invalid entry in the report");
     }
     const o = r as Record<string, unknown>;
     if (o.Secret !== REDACTED || o.Match !== REDACTED) {
-      throw new GitleaksError("segredo sem máscara no relatório");
+      throw new GitleaksError("unmasked secret in the report");
     }
     let file = str(o.File).replace(/\\/g, "/");
     if (file.startsWith(prefix)) file = file.slice(prefix.length);
@@ -116,7 +116,7 @@ export async function assertPinnedGitleaks(rt: GitleaksRuntime): Promise<void> {
   await p.exited;
   if (out !== GITLEAKS_VERSION) {
     throw new GitleaksError(
-      `gitleaks fora da versão fixada: esperado ${GITLEAKS_VERSION}, veio "${out}"`,
+      `gitleaks is not the pinned version: expected ${GITLEAKS_VERSION}, got "${out}"`,
     );
   }
 }
@@ -157,13 +157,14 @@ export async function runGitleaks(
     }, rt.timeoutMs);
     const code = await proc.exited;
     clearTimeout(timer);
-    if (timedOut) throw new GitleaksError("gitleaks excedeu o tempo limite");
-    if (code !== 0) throw new GitleaksError(`gitleaks saiu com código ${code}`);
+    if (timedOut) throw new GitleaksError("gitleaks timed out");
+    if (code !== 0)
+      throw new GitleaksError(`gitleaks exited with code ${code}`);
     let raw: unknown;
     try {
       raw = JSON.parse(readFileSync(reportPath, "utf8"));
     } catch {
-      throw new GitleaksError("relatório do gitleaks ilegível");
+      throw new GitleaksError("unreadable gitleaks report");
     }
     return normalizeGitleaks(raw, root);
   } finally {

@@ -39,38 +39,38 @@ export function resolveInScope(
   kind: PathKind = "file",
 ): string {
   if (isAbsolute(path) || path.includes("\0")) {
-    throw new ToolRefusal("out_of_scope", "caminho deve ser relativo à árvore");
+    throw new ToolRefusal("out_of_scope", "path must be relative to the tree");
   }
   const root = realpathSync(scope.root);
   const joined = resolve(root, path);
   if (!inside(root, joined)) {
-    throw new ToolRefusal("out_of_scope", "caminho sai da árvore");
+    throw new ToolRefusal("out_of_scope", "path escapes the tree");
   }
   let real: string;
   try {
     real = realpathSync(joined);
   } catch {
-    throw new ToolRefusal("out_of_scope", "arquivo inexistente");
+    throw new ToolRefusal("out_of_scope", "file does not exist");
   }
   if (!inside(root, real)) {
-    throw new ToolRefusal("out_of_scope", "symlink aponta para fora da árvore");
+    throw new ToolRefusal("out_of_scope", "symlink points outside the tree");
   }
   const st = statSync(real);
   if (kind === "file" && !st.isFile()) {
-    throw new ToolRefusal("out_of_scope", "não é um arquivo");
+    throw new ToolRefusal("out_of_scope", "not a file");
   }
   if (kind === "dir" && !st.isDirectory()) {
-    throw new ToolRefusal("out_of_scope", "não é um diretório");
+    throw new ToolRefusal("out_of_scope", "not a directory");
   }
   if (scope.include.length > 0) {
     const ok = scope.include.some((dir) => inside(resolve(root, dir), real));
     if (!ok) {
-      throw new ToolRefusal("out_of_scope", "fora dos diretórios do gate 1");
+      throw new ToolRefusal("out_of_scope", "outside the gate 1 directories");
     }
   }
   const rel = relative(root, real).split(sep).join("/");
   if (st.isFile() && isCredentialName(basename(real))) {
-    throw new ToolRefusal("credential_file", `arquivo de credencial: ${rel}`);
+    throw new ToolRefusal("credential_file", `credential file: ${rel}`);
   }
   return real;
 }

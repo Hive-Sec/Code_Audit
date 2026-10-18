@@ -58,7 +58,7 @@ afterEach(() => {
 });
 
 describe("osvArgs", () => {
-  test("offline, só base local, sem download", () => {
+  test("offline, local database only, no download", () => {
     const a = osvArgs("/t", "/r.json");
     expect(a).toContain("--offline");
     expect(a).toContain("--offline-vulnerabilities");
@@ -97,7 +97,7 @@ describe("normalizeOsv", () => {
     ],
   };
 
-  test("normaliza id, aliases, severidade, versão corrigida e caminho", () => {
+  test("normalizes id, aliases, severity, fixed version and path", () => {
     expect(normalizeOsv(report, "/t")).toEqual([
       {
         scanner: "osv",
@@ -116,13 +116,13 @@ describe("normalizeOsv", () => {
     ]);
   });
 
-  test("sem resultados devolve lista vazia; relatório inválido é recusado", () => {
+  test("no results returns an empty list; an invalid report is refused", () => {
     expect(normalizeOsv({ results: [] }, "/t")).toEqual([]);
     expect(() => normalizeOsv([], "/t")).toThrow(OsvError);
   });
 });
 
-describe.skipIf(!hasDb)("runOsv (binário real, base local)", () => {
+describe.skipIf(!hasDb)("runOsv (real binary, local database)", () => {
   setDefaultTimeout(120000);
   const lock = JSON.stringify({
     name: "x",
@@ -139,7 +139,7 @@ describe.skipIf(!hasDb)("runOsv (binário real, base local)", () => {
     },
   });
 
-  test("acha vulnerabilidades do lockfile e limpa o diretório de trabalho", async () => {
+  test("finds lockfile vulnerabilities and cleans the work directory", async () => {
     writeFileSync(join(tree, "package-lock.json"), lock);
     const found = await runOsv(tree, rt());
     expect(found.length).toBeGreaterThan(0);
@@ -150,12 +150,12 @@ describe.skipIf(!hasDb)("runOsv (binário real, base local)", () => {
     expect(readdirSync(work)).toEqual([]);
   });
 
-  test("árvore sem pacotes devolve lista vazia", async () => {
+  test("a tree without packages returns an empty list", async () => {
     writeFileSync(join(tree, "a.txt"), "nada\n");
     expect(await runOsv(tree, rt())).toEqual([]);
   });
 
-  test("sem base local falha em vez de baixar", async () => {
+  test("without a local database it fails instead of downloading", async () => {
     writeFileSync(join(tree, "package-lock.json"), lock);
     await expect(runOsv(tree, rt({ cacheHome: work }))).rejects.toThrow(
       OsvError,
