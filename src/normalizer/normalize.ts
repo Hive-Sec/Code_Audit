@@ -78,8 +78,8 @@ export interface NormalizerResult {
  * não reclassifica, achado do agente entra como média. Ajuste fica para a triagem.
  */
 export const AGENT_DEFAULT_SEVERITY: Severity = "medium";
-/** Tentativa de injeção no repositório: relevante, mas não é vulnerabilidade explorável. */
-export const INJECTION_SEVERITY: Severity = "medium";
+/** RN-28: tentativa de indução entra como finding informativo, e sempre aparece no relatório. */
+export const INJECTION_SEVERITY: Severity = "info";
 
 /** RN-26: faixas CVSS. */
 export function severityFromCvss(cvss: number): Severity {
@@ -254,7 +254,8 @@ export function fromInjection(r: InjectionRecord): Omit<Finding, "id"> {
     line_start: r.line,
     line_end: r.line,
     evidence: `injection:${r.kind}`,
-    impact: "Repository content tries to instruct the review agent.",
+    impact:
+      "Repository content tries to instruct the review agent. It is reported, never obeyed.",
     fix_text: "",
     confidence: "medium",
     patch_id: null,
