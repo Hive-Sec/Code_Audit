@@ -293,15 +293,36 @@ describe("normalize (T-02)", () => {
     expect(findings[0]).not.toHaveProperty("skill_version");
   });
 
-  test("an injection record becomes its own finding", () => {
+  test("an injection record becomes an informative finding (RN-28)", () => {
     const { findings } = normalize({
       injections: [{ path: "README.md", line: 4, kind: "readme" }],
     });
     expect(findings[0]).toMatchObject({
       source: "injection",
       rule_id: "injection:readme",
+      severity: "info",
       file: "README.md",
       line_start: 4,
     });
+  });
+
+  test("an informative injection sorts after every exploitable finding", () => {
+    const { findings } = normalize({
+      agent: [
+        {
+          rule_id: "r",
+          title: "t",
+          file: "a.ts",
+          line_start: 1,
+          line_end: 1,
+          evidence: "e",
+          impact: "i",
+          fix_text: "f",
+          confidence: "high",
+        },
+      ],
+      injections: [{ path: "README.md", line: 4, kind: "readme" }],
+    });
+    expect(findings.map((f) => f.source)).toEqual(["agent", "injection"]);
   });
 });
