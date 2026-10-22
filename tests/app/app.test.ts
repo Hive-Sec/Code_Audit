@@ -8,9 +8,12 @@ import { TenantTx, createDb } from "../../src/app/database/database";
 import { verifyGithubSignature } from "../../src/app/webhooks/github-signature";
 
 const SECRET = "test-webhook-secret-123456";
+const MASTER_KEY =
+  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
 const env = {
   DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x",
   GITHUB_WEBHOOK_SECRET: SECRET,
+  EVIDENCE_MASTER_KEY: MASTER_KEY,
   PORT: "0",
 };
 const sign = (body: string, secret = SECRET) =>
@@ -22,6 +25,7 @@ describe("configuration", () => {
       port: 0,
       databaseUrl: env.DATABASE_URL,
       githubWebhookSecret: SECRET,
+      evidenceMasterKey: MASTER_KEY,
     });
   });
 
@@ -34,6 +38,7 @@ describe("configuration", () => {
     }
     expect(message).toContain("DATABASE_URL");
     expect(message).toContain("GITHUB_WEBHOOK_SECRET");
+    expect(message).toContain("EVIDENCE_MASTER_KEY");
     expect(message).toContain("PORT");
     expect(message).not.toContain("short");
   });

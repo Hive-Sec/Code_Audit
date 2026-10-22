@@ -6,6 +6,8 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   githubWebhookSecret: string;
+  /** Chave mestra da evidência curta (RN-32), 64 caracteres hex. */
+  evidenceMasterKey: string;
 }
 
 export function loadConfig(
@@ -28,9 +30,16 @@ export function loadConfig(
     problems.push("PORT must be an integer between 0 and 65535");
   }
 
+  // RN-32: sem chave mestra a evidência não teria como ser cifrada, então a
+  // subida falha em vez de gravar em claro.
+  const evidenceMasterKey = env.EVIDENCE_MASTER_KEY ?? "";
+  if (!/^[0-9a-f]{64}$/i.test(evidenceMasterKey)) {
+    problems.push("EVIDENCE_MASTER_KEY must be 64 hex characters");
+  }
+
   // Lista todos os problemas de uma vez, sem ecoar os valores (podem ser segredos).
   if (problems.length > 0) {
     throw new Error(`invalid configuration: ${problems.join("; ")}`);
   }
-  return { port, databaseUrl, githubWebhookSecret };
+  return { port, databaseUrl, githubWebhookSecret, evidenceMasterKey };
 }
