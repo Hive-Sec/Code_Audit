@@ -11,6 +11,28 @@ export interface Database {
     status: string;
     created_at: Date;
   };
+  findings: {
+    id: string;
+    tenant_id: string;
+    job_id: string;
+    repository_id: string;
+    fingerprint: string;
+    source: string;
+    rule_id: string;
+    title: string;
+    severity: string;
+    cvss: number | null;
+    file_path: string;
+    line_start: number;
+    line_end: number;
+    evidence_enc: Buffer;
+    impact: string;
+    fix_text: string;
+    confidence: string;
+    status: string;
+    first_seen_job: string;
+    created_at: Date;
+  };
 }
 
 export const DB = Symbol("DB");
