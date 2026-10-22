@@ -8,6 +8,23 @@ export interface AppConfig {
   githubWebhookSecret: string;
   /** Chave mestra da evidência curta (RN-32), 64 caracteres hex. */
   evidenceMasterKey: string;
+  /** API do runtime (seção 8.3): gRPC sobre HTTP/2, só com certificado de cliente. */
+  runtimePort: number;
+  runtimeTlsCert: string;
+  runtimeTlsKey: string;
+  runtimeTlsCa: string;
+}
+
+function required(
+  value: string | undefined,
+  name: string,
+  problems: string[],
+): string {
+  if (!value || value.length === 0) {
+    problems.push(`${name} is required`);
+    return "";
+  }
+  return value;
 }
 
 export function loadConfig(
@@ -37,9 +54,39 @@ export function loadConfig(
     problems.push("EVIDENCE_MASTER_KEY must be 64 hex characters");
   }
 
+  // mTLS obrigatório: sem certificado de cliente a rota do runtime não sobe.
+  const runtimePort = Number(env.RUNTIME_PORT ?? 50051);
+  if (
+    !Number.isInteger(runtimePort) ||
+    runtimePort < 1 ||
+    runtimePort > 65535
+  ) {
+    problems.push("RUNTIME_PORT must be an integer between 1 and 65535");
+  }
+  const runtimeTlsCert = required(
+    env.RUNTIME_TLS_CERT,
+    "RUNTIME_TLS_CERT",
+    problems,
+  );
+  const runtimeTlsKey = required(
+    env.RUNTIME_TLS_KEY,
+    "RUNTIME_TLS_KEY",
+    problems,
+  );
+  const runtimeTlsCa = required(env.RUNTIME_TLS_CA, "RUNTIME_TLS_CA", problems);
+
   // Lista todos os problemas de uma vez, sem ecoar os valores (podem ser segredos).
   if (problems.length > 0) {
     throw new Error(`invalid configuration: ${problems.join("; ")}`);
   }
-  return { port, databaseUrl, githubWebhookSecret, evidenceMasterKey };
+  return {
+    port,
+    databaseUrl,
+    githubWebhookSecret,
+    evidenceMasterKey,
+    runtimePort,
+    runtimeTlsCert,
+    runtimeTlsKey,
+    runtimeTlsCa,
+  };
 }

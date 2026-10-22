@@ -15,6 +15,9 @@ const env = {
   GITHUB_WEBHOOK_SECRET: SECRET,
   EVIDENCE_MASTER_KEY: MASTER_KEY,
   PORT: "0",
+  RUNTIME_TLS_CERT: "/tls/api.pem",
+  RUNTIME_TLS_KEY: "/tls/api-key.pem",
+  RUNTIME_TLS_CA: "/tls/ca.pem",
 };
 const sign = (body: string, secret = SECRET) =>
   `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
@@ -26,6 +29,10 @@ describe("configuration", () => {
       databaseUrl: env.DATABASE_URL,
       githubWebhookSecret: SECRET,
       evidenceMasterKey: MASTER_KEY,
+      runtimePort: 50051,
+      runtimeTlsCert: env.RUNTIME_TLS_CERT,
+      runtimeTlsKey: env.RUNTIME_TLS_KEY,
+      runtimeTlsCa: env.RUNTIME_TLS_CA,
     });
   });
 
@@ -40,6 +47,9 @@ describe("configuration", () => {
     expect(message).toContain("GITHUB_WEBHOOK_SECRET");
     expect(message).toContain("EVIDENCE_MASTER_KEY");
     expect(message).toContain("PORT");
+    expect(message).toContain("RUNTIME_TLS_CERT");
+    expect(message).toContain("RUNTIME_TLS_KEY");
+    expect(message).toContain("RUNTIME_TLS_CA");
     expect(message).not.toContain("short");
   });
 });
