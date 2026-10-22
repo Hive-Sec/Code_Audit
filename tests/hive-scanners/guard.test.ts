@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ToolRefusal } from "../../src/hive-scanners/errors";
+import { type RefusalCode, ToolRefusal } from "../../src/hive-scanners/errors";
 import {
   type GuardConfig,
   guardToolCall,
@@ -20,7 +20,7 @@ const cfg = (over: Partial<GuardConfig> = {}): GuardConfig => ({
   ...over,
 });
 
-const blocked = (fn: () => void, code?: string) => {
+const blocked = (fn: () => void, code?: RefusalCode) => {
   let err: unknown;
   try {
     fn();

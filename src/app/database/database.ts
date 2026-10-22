@@ -1,5 +1,11 @@
 import { Inject, Injectable, type OnApplicationShutdown } from "@nestjs/common";
-import { Kysely, PostgresDialect, type Transaction, sql } from "kysely";
+import {
+  type Generated,
+  Kysely,
+  PostgresDialect,
+  type Transaction,
+  sql,
+} from "kysely";
 import { Pool } from "pg";
 import { type AppConfig, CONFIG } from "../config/config";
 
@@ -37,7 +43,8 @@ export interface Database {
     seq: number;
     type: string;
     code: string;
-    created_at: Date;
+    /** preenchida pelo banco */
+    created_at: Generated<Date>;
   };
   findings: {
     id: string;
@@ -59,7 +66,8 @@ export interface Database {
     confidence: string;
     status: string;
     first_seen_job: string;
-    created_at: Date;
+    /** preenchida pelo banco */
+    created_at: Generated<Date>;
   };
 }
 

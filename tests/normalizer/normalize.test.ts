@@ -226,6 +226,26 @@ describe("normalize (T-02)", () => {
     expect(duplicates).toBe(1);
   });
 
+  test("an agent snippet carrying a credential is masked (RN-33)", () => {
+    const secret = "AKIAABCDEFGHIJKLMNOP";
+    const rec = {
+      rule_id: "hardcoded-credential",
+      title: "Credencial no código",
+      file: "src/config.ts",
+      line_start: 1,
+      line_end: 1,
+      evidence: `const key = "${secret}"`,
+      impact: `chave ${secret} versionada`,
+      fix_text: "",
+      confidence: "high" as const,
+    };
+    const { findings } = normalize({ agent: [rec] });
+    const out = findings[0];
+    expect(out?.evidence).toBe('const key = "AK***OP"');
+    expect(out?.impact).not.toContain(secret);
+    expect(JSON.stringify(out)).not.toContain(secret);
+  });
+
   test("the fingerprint is stable across runs; the id is not", () => {
     const a = normalize({ gitleaks: [gl] }).findings[0];
     const b = normalize({ gitleaks: [gl] }).findings[0];

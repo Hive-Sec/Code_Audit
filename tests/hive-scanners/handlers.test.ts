@@ -8,12 +8,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ToolRefusal } from "../../src/hive-scanners/errors";
+import { type RefusalCode, ToolRefusal } from "../../src/hive-scanners/errors";
 import {
   type WorkerPort,
   createHandlers,
 } from "../../src/hive-scanners/handlers";
 import { FindingStore } from "../../src/hive-scanners/store";
+import { maskEvidence } from "../../src/scanners/mask";
 
 let root: string;
 let buf: string;
@@ -27,8 +28,7 @@ const worker: WorkerPort = {
   async readResults(_tool, page) {
     return { page, totalPages: 1, items: [] };
   },
-  maskEvidence: (t) =>
-    t.replace(/AKIA[0-9A-Z]{16}/g, (m) => `${m.slice(0, 2)}***${m.slice(-2)}`),
+  maskEvidence,
   progress: (s, c) => calls.push(`progress:${s}:${c}`),
   finish: (r) => calls.push(`finish:${r}`),
 };
@@ -58,7 +58,7 @@ const good = {
   confidence: "high",
 };
 
-const refuses = async (p: Promise<unknown>, code: string) => {
+const refuses = async (p: Promise<unknown>, code: RefusalCode) => {
   const err = await p.then(
     () => null,
     (e) => e,

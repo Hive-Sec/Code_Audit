@@ -86,5 +86,9 @@ jobs:
       - name: Test
         run: bun run test
 
+      # T-06 (obrigatório): segredo plantado é detectado e sai mascarado
+      - name: Secret masking check
+        run: python3 scan/check_gitleaks.py
+
       - name: Build
         run: bun run build

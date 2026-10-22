@@ -1,4 +1,4 @@
-import type { Kysely } from "kysely";
+import type { Kysely, Transaction } from "kysely";
 import { sql } from "kysely";
 import { type Database, TenantTx } from "../app/database/database";
 import {
@@ -11,6 +11,7 @@ import type {
   Severity,
   Source,
 } from "../normalizer/normalize";
+import { maskEvidence } from "../scanners/mask";
 
 /** Contratos da seção 8.3, como chegam pelo gRPC (nomes em camelCase). */
 export interface Capacity {
@@ -160,9 +161,11 @@ export function toFinding(f: ProtoFinding): Finding {
     file: f.file,
     line_start: f.lineStart,
     line_end: f.lineEnd,
-    evidence: f.evidence,
-    impact: f.impact,
-    fix_text: f.fixText,
+    // Última barreira antes do banco (RN-33): o runtime mascara na origem, mas
+    // a evidência atravessa um processo e uma rede, então passa de novo.
+    evidence: maskEvidence(f.evidence),
+    impact: maskEvidence(f.impact),
+    fix_text: maskEvidence(f.fixText),
     confidence: f.confidence as Confidence,
     patch_id: f.patchId && f.patchId.length > 0 ? f.patchId : null,
     ...(f.cwe ? { cwe: f.cwe } : {}),
@@ -217,7 +220,7 @@ export class RuntimeService {
     const repo = await this.withTenant(row.tenant_id, (trx) =>
       trx
         .selectFrom("repositories")
-        .select(["full_name"])
+        .select("full_name")
         .where("id", "=", row.repository_id)
         .executeTakeFirst(),
     );
@@ -398,8 +401,8 @@ export class RuntimeService {
 
   private withTenant<T>(
     tenantId: string,
-    fn: Parameters<TenantTx["run"]>[1],
+    fn: (trx: Transaction<Database>) => Promise<T>,
   ): Promise<T> {
-    return this.tx.run(tenantId, fn) as Promise<T>;
+    return this.tx.run(tenantId, fn);
   }
 }
