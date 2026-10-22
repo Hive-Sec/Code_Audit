@@ -8,7 +8,35 @@ export interface Database {
   jobs: {
     id: string;
     tenant_id: string;
+    repository_id: string;
+    commit_sha: string;
+    mode: string;
     status: string;
+    scope: unknown;
+    band: string;
+    attempt: number;
+    max_attempts: number;
+    claimed_by: string | null;
+    heartbeat_at: Date | null;
+    failure_code: string | null;
+    prompt_version: string | null;
+    catalog_version: string | null;
+    tool_versions: unknown;
+    model_ids: unknown;
+    finished_at: Date | null;
+    created_at: Date;
+  };
+  repositories: {
+    id: string;
+    tenant_id: string;
+    full_name: string;
+  };
+  job_events: {
+    tenant_id: string;
+    job_id: string;
+    seq: number;
+    type: string;
+    code: string;
     created_at: Date;
   };
   findings: {

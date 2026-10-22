@@ -1,0 +1,140 @@
+// Contratos da seção 8.3: todas as chamadas saem da VPS B (runtime) para a VPS A,
+// com certificado de cliente (mTLS). O transporte é gRPC sobre HTTP/2 e o corpo é
+// binário — não há JSON nesta borda.
+syntax = "proto3";
+
+package hive.runtime.v1;
+
+service RuntimeApi {
+  rpc Claim(ClaimRequest) returns (ClaimResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc ReportEvents(EventBatch) returns (Ack);
+  rpc ReportResult(JobResult) returns (Ack);
+  rpc ReportFailure(FailRequest) returns (Ack);
+  rpc FetchVulnDb(VulnDbRequest) returns (VulnDbFile);
+}
+
+message Capacity {
+  uint64 free_memory_bytes = 1;
+  uint64 swap_free_bytes = 2;
+  double psi_some_avg10 = 3;
+  uint32 slots = 4;
+}
+
+message ClaimRequest {
+  string runtime_id = 1;
+  Capacity capacity = 2;
+}
+
+// Sem `job` significa 204: não há trabalho agora.
+message ClaimResponse {
+  Job job = 1;
+}
+
+message Job {
+  string id = 1;
+  string tenant_id = 2;
+  string repository_id = 3;
+  string repository_full_name = 4;
+  string commit_sha = 5;
+  string mode = 6;
+  string scope_json = 7;
+  string band = 8;
+  uint32 attempt = 9;
+  uint32 max_attempts = 10;
+  string prompt_version = 11;
+  string catalog_version = 12;
+  string read_token = 13;
+  repeated string allowed_tools = 14;
+  string pi_package = 15;
+  string model_route = 16;
+}
+
+message HeartbeatRequest {
+  string runtime_id = 1;
+  string job_id = 2;
+  string stage = 3;
+  string progress_code = 4;
+}
+
+message HeartbeatResponse {
+  bool continue = 1;
+  // Cancelamento e kill switch chegam por aqui; vazio = nada a renovar.
+  string renewed_read_token = 2;
+  string reason = 3;
+}
+
+message JobEvent {
+  uint32 seq = 1;
+  string type = 2;
+  string code = 3;
+}
+
+message EventBatch {
+  string runtime_id = 1;
+  string job_id = 2;
+  repeated JobEvent events = 3;
+}
+
+message Finding {
+  string id = 1;
+  string fingerprint = 2;
+  string source = 3;
+  string rule_id = 4;
+  string title = 5;
+  string severity = 6;
+  optional double cvss = 7;
+  string file = 8;
+  uint32 line_start = 9;
+  uint32 line_end = 10;
+  string evidence = 11;
+  string impact = 12;
+  string fix_text = 13;
+  string confidence = 14;
+  string patch_id = 15;
+  string cwe = 16;
+  string skill_id = 17;
+  string skill_version = 18;
+}
+
+message Usage {
+  uint64 tokens_in = 1;
+  uint64 tokens_out = 2;
+  uint64 tokens_cache = 3;
+  uint64 duration_ms = 4;
+  uint64 files_read = 5;
+  uint64 lines_read = 6;
+}
+
+message JobResult {
+  string runtime_id = 1;
+  string job_id = 2;
+  repeated Finding findings = 3;
+  uint32 patch_count = 4;
+  Usage usage = 5;
+  map<string, string> tool_versions = 6;
+  map<string, string> db_versions = 7;
+  // Comprovante de descarte do clone (RN-31).
+  string discard_receipt = 8;
+}
+
+message FailRequest {
+  string runtime_id = 1;
+  string job_id = 2;
+  string failure_code = 3;
+}
+
+message Ack {
+  bool accepted = 1;
+  string detail = 2;
+}
+
+message VulnDbRequest {
+  string tool = 1;
+}
+
+message VulnDbFile {
+  bytes content = 1;
+  string sha256 = 2;
+  string version = 3;
+}
