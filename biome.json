@@ -7,6 +7,7 @@
       "poc/d19/node_modules",
       "apps/console/node_modules",
       "apps/console/dist",
+      "apps/console/design/tokens.json",
       "apps/console/src/styles/tokens.css",
       "apps/console/src/vendor/hive-ui/bundle.css",
       "apps/console/public/vendor/hive-ui/bundle.js"

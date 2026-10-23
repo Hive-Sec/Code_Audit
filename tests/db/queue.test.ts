@@ -29,6 +29,11 @@ real("fila de jobs (KAN-44, T-10)", () => {
     return db;
   };
 
+  // runtime_claim devolve NULL quando a fila está vazia, e "select * from" de um
+  // composite nulo ainda gera uma linha de nulos: o filtro descarta esse caso.
+  const claim = async (worker: string) =>
+    (await open()`select * from runtime_claim(${worker}) as c where c.id is not null`) as Claimed[];
+
   const seedJob = async (
     tenantId: string,
     status: string,
@@ -77,10 +82,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
     await seedJob(t1, "queued", 0, 3, new Date(Date.now() - 2000));
     await seedJob(t2, "queued", 0, 3, new Date(Date.now() - 1000));
 
-    const [a, b] = (await Promise.all([
-      open()`select * from runtime_claim('worker-a')`,
-      open()`select * from runtime_claim('worker-b')`,
-    ])) as unknown as [Claimed[], Claimed[]];
+    const [a, b] = await Promise.all([claim("worker-a"), claim("worker-b")]);
 
     expect(a).toHaveLength(1);
     expect(b).toHaveLength(1);
@@ -99,12 +101,8 @@ real("fila de jobs (KAN-44, T-10)", () => {
     await admin`delete from jobs`;
     const job = await seedJob(tenants[0], "queued", 0);
 
-    const claims = (await Promise.all([
-      // conexões distintas = workers distintos disputando a mesma linha
-      open()`select * from runtime_claim('w1')`,
-      open()`select * from runtime_claim('w2')`,
-      open()`select * from runtime_claim('w3')`,
-    ])) as unknown as [Claimed[], Claimed[], Claimed[]];
+    // conexões distintas = workers distintos disputando a mesma linha
+    const claims = await Promise.all([claim("w1"), claim("w2"), claim("w3")]);
 
     const won = claims.flat();
     expect(won).toHaveLength(1);
