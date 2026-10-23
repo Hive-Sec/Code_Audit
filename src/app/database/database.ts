@@ -11,6 +11,14 @@ import { type AppConfig, CONFIG } from "../config/config";
 
 // Tipos das tabelas usadas pelo esqueleto; o restante vem com as migrações seguintes.
 export interface Database {
+  tenants: {
+    id: string;
+    name: string;
+    status: string;
+    key_ref: string | null;
+    quotas: unknown;
+    created_at: Generated<Date>;
+  };
   jobs: {
     id: string;
     tenant_id: string;
@@ -20,7 +28,7 @@ export interface Database {
     status: string;
     scope: unknown;
     band: string;
-    attempt: number;
+    attempt: Generated<number>;
     max_attempts: number;
     claimed_by: string | null;
     heartbeat_at: Date | null;
@@ -29,13 +37,22 @@ export interface Database {
     catalog_version: string | null;
     tool_versions: unknown;
     model_ids: unknown;
+    created_by: string | null;
+    reserved_credits: string;
+    charged_credits: string | null;
     finished_at: Date | null;
-    created_at: Date;
+    created_at: Generated<Date>;
   };
   repositories: {
     id: string;
     tenant_id: string;
+    github_id: string;
     full_name: string;
+    visibility: string;
+    default_branch: string;
+    size_kb: string | null;
+    band: string | null;
+    created_at: Generated<Date>;
   };
   job_events: {
     tenant_id: string;
@@ -67,6 +84,18 @@ export interface Database {
     status: string;
     first_seen_job: string;
     /** preenchida pelo banco */
+    created_at: Generated<Date>;
+  };
+  credit_ledger: {
+    id: Generated<string>;
+    tenant_id: string;
+    job_id: string | null;
+    entry_type: string;
+    /** bigint: o driver devolve como string */
+    amount: string;
+    reason: string | null;
+    ref: string | null;
+    created_by: string | null;
     created_at: Generated<Date>;
   };
 }
