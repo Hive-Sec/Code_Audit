@@ -72,7 +72,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
   });
 
   test("dois workers nunca pegam o mesmo job", async () => {
-    await admin`truncate jobs cascade`;
+    await admin`delete from jobs`;
     const [t1, t2] = tenants;
     await seedJob(t1, "queued", 0, 3, new Date(Date.now() - 2000));
     await seedJob(t2, "queued", 0, 3, new Date(Date.now() - 1000));
@@ -96,7 +96,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
   });
 
   test("um único job na fila é entregue a um só de três workers", async () => {
-    await admin`truncate jobs cascade`;
+    await admin`delete from jobs`;
     const job = await seedJob(tenants[0], "queued", 0);
 
     const claims = (await Promise.all([
@@ -113,7 +113,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
   });
 
   test("job reivindicado e sem heartbeat volta para a fila e pode ser pego de novo", async () => {
-    await admin`truncate jobs cascade`;
+    await admin`delete from jobs`;
     const job = await seedJob(
       tenants[0],
       "claimed",
@@ -150,7 +150,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
   });
 
   test("heartbeat dentro da carência não devolve o job", async () => {
-    await admin`truncate jobs cascade`;
+    await admin`delete from jobs`;
     await seedJob(tenants[0], "scanning", 1, 3, new Date(), new Date());
 
     const moved: unknown[] =
@@ -159,7 +159,7 @@ real("fila de jobs (KAN-44, T-10)", () => {
   });
 
   test("tentativas esgotadas viram failed em vez de voltar à fila", async () => {
-    await admin`truncate jobs cascade`;
+    await admin`delete from jobs`;
     const job = await seedJob(
       tenants[0],
       "analyzing",
