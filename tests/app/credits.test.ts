@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { SQL } from "bun";
 import type { Kysely } from "kysely";
-import { sql } from "kysely";
 import {
   InsufficientCredits,
   availableCredits,
@@ -76,6 +76,7 @@ real("credit ledger persistence (KAN-47)", () => {
   const repo = uuid();
   const ctx = { tenantId: tenant };
   let admin: Kysely<Database>;
+  let raw: SQL;
   let tx: TenantTx;
   let reservedJob = "";
 
@@ -111,11 +112,10 @@ real("credit ledger persistence (KAN-47)", () => {
   };
 
   beforeAll(async () => {
-    const setup = createDb(url as string);
-    await sql`drop schema if exists public cascade`.execute(setup);
-    await sql`create schema public`.execute(setup);
-    await migrateUp(setup as unknown as Parameters<typeof migrateUp>[0]);
-    await setup.destroy();
+    raw = new SQL(url as string);
+    await raw`drop schema if exists public cascade`;
+    await raw`create schema public`;
+    await migrateUp(raw);
 
     admin = createDb(url as string);
     await admin
@@ -143,6 +143,7 @@ real("credit ledger persistence (KAN-47)", () => {
 
   afterAll(async () => {
     await admin.destroy();
+    await raw.close();
   });
 
   const ledger = () =>
