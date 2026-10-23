@@ -101,6 +101,22 @@ export interface Database {
     prev_hash: string;
     hash: string;
   };
+  usage_meter: {
+    id: Generated<string>;
+    tenant_id: string;
+    job_id: string;
+    stage: string;
+    model_id: string | null;
+    input_tokens: number;
+    output_tokens: number;
+    cache_tokens: number;
+    duration_ms: number;
+    files_read: number;
+    lines_read: number;
+    findings_count: number;
+    prs_opened: number;
+    created_at: Generated<Date>;
+  };
   credit_ledger: {
     id: Generated<string>;
     tenant_id: string;
