@@ -2,24 +2,26 @@ import { useState } from "react";
 
 // Tela de fundação do design system (KAN-65): não é uma tela de produto, é a
 // prova de que os tokens e os componentes HiveUI estão carregados e usáveis.
-// window.HiveUI já está populado aqui porque main.tsx só renderiza <App/>
-// depois que o script do bundle terminou de carregar.
-const {
-  Button,
-  Badge,
-  Card,
-  Input,
-  Alert,
-  CodeBlock,
-  FindingCard,
-  JobSteps,
-  ActivityTimeline,
-  RunLog,
-  ApprovalGate,
-  maskSecret,
-} = window.HiveUI;
+// A leitura de window.HiveUI tem que ficar DENTRO do componente: main.tsx
+// importa este módulo estaticamente, e um import é avaliado antes de
+// bootstrap() rodar — ler window.HiveUI no topo do módulo quebraria porque
+// o bundle.js ainda não carregou nesse momento.
 
 export default function App() {
+  const {
+    Button,
+    Badge,
+    Card,
+    Input,
+    Alert,
+    CodeBlock,
+    FindingCard,
+    JobSteps,
+    ActivityTimeline,
+    RunLog,
+    ApprovalGate,
+    maskSecret,
+  } = window.HiveUI;
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
   function toggleTheme() {
