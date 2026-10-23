@@ -139,7 +139,15 @@ export function createHandlers(deps: {
       alive();
       const p = parse(InjectionRecordParams, input);
       resolveInScope(scope, p.path);
-      store.append({ kind: "injection", source: "injection", ...p });
+      // `kind` no buffer é o discriminante do registro; o tipo da indução vai
+      // em `injection_kind` para não ser sobrescrito pela expansão.
+      store.append({
+        kind: "injection",
+        source: "injection",
+        path: p.path,
+        line: p.line,
+        injection_kind: p.kind,
+      });
       return { recorded: true, count: store.count };
     },
 

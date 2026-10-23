@@ -7,7 +7,7 @@
     "skipLibCheck": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "types": ["bun-types"]
+    "types": ["bun"]
   },
   "include": ["src", "tests"]
 }

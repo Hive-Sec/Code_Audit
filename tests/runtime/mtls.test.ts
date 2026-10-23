@@ -216,16 +216,16 @@ describe.skipIf(!hasOpenssl)("runtime api over mTLS (gRPC/HTTP2)", () => {
         readFileSync(tls.clientCert),
       ),
     );
-    const stop = await call<{ continue: boolean; reason: string }>(
-      client,
-      "heartbeat",
-      {
-        runtimeId: "runtime-b-1",
-        jobId: "3f0f8b8c-0000-4000-8000-000000000001",
-        stage: "canceled",
-        progressCode: "cancel",
-      },
-    );
+    const stop = await call<{
+      continue: boolean;
+      reason: string;
+      renewedReadToken: string;
+    }>(client, "heartbeat", {
+      runtimeId: "runtime-b-1",
+      jobId: "3f0f8b8c-0000-4000-8000-000000000001",
+      stage: "canceled",
+      progressCode: "cancel",
+    });
     const go = await call<{ continue: boolean }>(client, "heartbeat", {
       runtimeId: "runtime-b-1",
       jobId: "3f0f8b8c-0000-4000-8000-000000000001",

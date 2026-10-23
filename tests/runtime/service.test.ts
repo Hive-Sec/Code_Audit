@@ -59,6 +59,28 @@ describe("result findings", () => {
     expect(f.id.length).toBe(36);
   });
 
+  test("a credential in the payload is masked before it reaches the database (RN-33)", () => {
+    const secret = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
+    const f = toFinding({
+      fingerprint: "gitleaks:src/a.ts:1",
+      source: "gitleaks",
+      ruleId: "github-pat",
+      title: "Segredo",
+      severity: "high",
+      file: "src/a.ts",
+      lineStart: 1,
+      lineEnd: 1,
+      evidence: `token = "${secret}"`,
+      impact: `token ${secret} valido`,
+      fixText: `rotacione ${secret}`,
+      confidence: "high",
+    });
+    expect(f.evidence).toBe('token = "gh***45"');
+    expect(f.impact).not.toContain(secret);
+    // nem o texto de correção pode repetir o valor
+    expect(f.fix_text).toBe("rotacione gh***45");
+  });
+
   test("an injection record stays informative (RN-28)", () => {
     const f = toFinding({
       fingerprint: "injection:README.md:1",

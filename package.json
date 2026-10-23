@@ -8,11 +8,13 @@
     "start": "bun src/main.ts",
     "poc:d19": "bun test poc/d19",
     "supply-chain": "bun scripts/supply-chain.ts",
+    "check:gitleaks": "bun scripts/check-gitleaks.ts",
     "migrate": "bun scripts/migrate.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.0",
+    "@types/bun": "^1.4.3",
     "@types/express": "5.0.6",
     "@types/pg": "8.15.5"
   },

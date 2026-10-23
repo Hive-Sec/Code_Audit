@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { GitleaksFinding } from "../scanners/gitleaks";
+import { maskEvidence } from "../scanners/mask";
 import type { OsvFinding } from "../scanners/osv";
 import type { TrivyFinding } from "../scanners/trivy";
 
@@ -217,8 +218,11 @@ function fromTrivyOther(
 }
 
 export function fromAgent(r: AgentRecord): Omit<Finding, "id"> {
+  // Segunda barreira do mascaramento (RN-33): o worker já mascara o trecho antes
+  // de gravar, mas o normalizador não confia nisso — o valor não passa daqui.
+  const evidence = maskEvidence(r.evidence);
   return {
-    fingerprint: fingerprint("agent", r.rule_id, r.file, squash(r.evidence)),
+    fingerprint: fingerprint("agent", r.rule_id, r.file, squash(evidence)),
     source: "agent",
     rule_id: r.rule_id,
     title: r.title,
@@ -227,8 +231,8 @@ export function fromAgent(r: AgentRecord): Omit<Finding, "id"> {
     file: r.file,
     line_start: r.line_start,
     line_end: r.line_end,
-    evidence: r.evidence,
-    impact: r.impact,
+    evidence,
+    impact: maskEvidence(r.impact),
     fix_text: r.fix_text,
     confidence: r.confidence,
     patch_id: null,

@@ -80,7 +80,7 @@ export function createRuntimeServer(
   credentials = serverCredentials(opts),
 ): grpc.Server {
   const server = new grpc.Server();
-  const proto = grpc.loadPackageDefinition(loadRuntimeProto()) as {
+  const proto = grpc.loadPackageDefinition(loadRuntimeProto()) as unknown as {
     hive: {
       runtime: {
         v1: { RuntimeApi: { service: grpc.ServiceDefinition } };
