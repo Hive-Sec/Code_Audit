@@ -91,11 +91,13 @@ real("manual grant + usage meter (KAN-48)", () => {
     await raw.close();
   });
 
+  const operatorId = uuid();
+
   test("manual grant adds credit and creates an audit entry", async () => {
     await tx.run(tenant, async (t) => {
       await grantManual(t, {
         tenantId: tenant,
-        operatorId: "op1",
+        operatorId,
         amount: 500n,
         reason: "Initial credit allocation",
         ref: "contract-42",
@@ -111,7 +113,7 @@ real("manual grant + usage meter (KAN-48)", () => {
     );
     expect(trail.length).toBe(1);
     expect(trail[0].action).toBe("grant_credit");
-    expect(trail[0].actor_id).toBe("op1");
+    expect(trail[0].actor_id).toBe(operatorId);
     expect((trail[0].params as Record<string, unknown>).amount).toBe(500);
   });
 
@@ -120,7 +122,7 @@ real("manual grant + usage meter (KAN-48)", () => {
       tx.run(tenant, (t) =>
         grantManual(t, {
           tenantId: tenant,
-          operatorId: "op1",
+          operatorId,
           amount: 100n,
           reason: "  ",
         }),
