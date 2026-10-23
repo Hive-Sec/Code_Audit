@@ -204,7 +204,7 @@ real("credit ledger persistence (KAN-47)", () => {
   test("a reservation above the balance is refused (gate 2)", async () => {
     const job = await newJob();
     await expect(
-      tx.run(tenant, (t) => reserveCredits(t, ctx, { jobId: job, cap: 41n })),
+      tx.run(tenant, (t) => reserveCredits(t, ctx, { jobId: job, cap: 941n })),
     ).rejects.toThrow(InsufficientCredits);
     expect(await available()).toBe(940n);
   });
