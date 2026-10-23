@@ -104,8 +104,10 @@ maybe("control over a real database", () => {
   let tx: TenantTx;
   const tenant = "11111111-1111-4111-8111-111111111111";
   const repo = "22222222-2222-4222-8222-222222222222";
-  const ctx = { tenantId: tenant, actorId: "operator-1" };
-  const credits = { tenantId: tenant, createdBy: "operator-1" };
+  // `created_by` e `actor_id` são uuid no banco: nada de string literal.
+  const operator = crypto.randomUUID();
+  const ctx = { tenantId: tenant, actorId: operator };
+  const credits = { tenantId: tenant, createdBy: operator };
 
   const newJob = async (status: JobStatus, reserved: bigint) => {
     // `jobs.id` não tem default: o uuid nasce aqui, como no resto da app.
@@ -273,7 +275,7 @@ maybe("control over a real database", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       action: "job.cancel",
-      actor_id: "operator-1",
+      actor_id: operator,
     });
     expect(events[0].result).toMatchObject({ from: "queued", to: "canceled" });
   });
