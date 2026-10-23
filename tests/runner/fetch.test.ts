@@ -230,7 +230,7 @@ describe.skipIf(!hasGit)("FETCH (RF-SCN-01, RNF-03)", () => {
         "sha com opção",
         {
           repoUrl: origin,
-          commitSha: `--upload-pack=id`,
+          commitSha: "--upload-pack=id",
           allowLocalPath: true,
         },
       ],
