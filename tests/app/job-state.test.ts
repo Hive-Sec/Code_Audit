@@ -112,7 +112,12 @@ describe("job state machine (spec §8.1, KAN-46)", () => {
     ] as JobStatus[]) {
       expect(creditEffect(from, "canceled")).toBe("release");
     }
-    for (const from of ["analyzing", "awaiting_approval"] as JobStatus[]) {
+    // `publishing` já passou de ANALYZE: o kill switch fecha, não libera.
+    for (const from of [
+      "analyzing",
+      "awaiting_approval",
+      "publishing",
+    ] as JobStatus[]) {
       expect(creditEffect(from, "canceled")).toBe("settle");
     }
     for (const from of [

@@ -44,7 +44,7 @@ export const TRANSITIONS: Readonly<Record<JobStatus, readonly JobStatus[]>> = {
   // No modo varredura a análise vai direto para completed, sem gate 3.
   analyzing: ["awaiting_approval", "completed", "queued", "failed", "canceled"],
   awaiting_approval: ["publishing", "canceled", "expired"],
-  publishing: ["completed", "failed"],
+  publishing: ["completed", "failed", "canceled"],
   completed: [],
   failed: [],
   canceled: [],
