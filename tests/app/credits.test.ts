@@ -164,11 +164,15 @@ real("credit ledger persistence (KAN-47)", () => {
 
   test("grant tops the balance up and the ledger keeps the entry", async () => {
     await tx.run(tenant, (t) =>
-      grantCredits(t, ctx, { amount: 100n, entryType: "topup", ref: "pix-1" }),
+      grantCredits(t, ctx, {
+        amount: 1_000n,
+        entryType: "topup",
+        ref: "pix-1",
+      }),
     );
     expect(await available()).toBe(1_000n);
     expect(await ledger()).toEqual([
-      { job: null, type: "topup", amount: 100n },
+      { job: null, type: "topup", amount: 1_000n },
     ]);
   });
 
