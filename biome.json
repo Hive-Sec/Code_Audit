@@ -2,7 +2,16 @@
   "$schema": "https://biomejs.dev/schemas/1.9.0/schema.json",
   "organizeImports": { "enabled": true },
   "files": {
-    "ignore": ["poc/d19/generated", "poc/d19/node_modules"]
+    "ignore": [
+      "poc/d19/generated",
+      "poc/d19/node_modules",
+      "apps/console/node_modules",
+      "apps/console/dist",
+      "apps/console/design/tokens.json",
+      "apps/console/src/styles/tokens.css",
+      "apps/console/src/vendor/hive-ui/bundle.css",
+      "apps/console/public/vendor/hive-ui/bundle.js"
+    ]
   },
   "linter": {
     "enabled": true,
