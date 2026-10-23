@@ -86,6 +86,21 @@ export interface Database {
     /** preenchida pelo banco */
     created_at: Generated<Date>;
   };
+  audit_events: {
+    tenant_id: string;
+    /** bigint: o driver devolve como string */
+    seq: string;
+    actor_type: string;
+    actor_id: string | null;
+    action: string;
+    target: string | null;
+    job_id: string | null;
+    params: unknown;
+    result: unknown;
+    created_at: Date;
+    prev_hash: string;
+    hash: string;
+  };
   credit_ledger: {
     id: Generated<string>;
     tenant_id: string;
