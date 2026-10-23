@@ -169,6 +169,9 @@ export async function reserveCredits(
     .selectFrom("jobs")
     .select("id")
     .where("id", "=", reserve.jobId)
+    // Filtro explícito porque o papel de teste pode ser superusuário, que
+    // ignora a RLS; em produção a política devolve o mesmo resultado.
+    .where("tenant_id", "=", ctx.tenantId)
     .executeTakeFirst();
   if (job === undefined)
     throw new Error(`job ${reserve.jobId} not found in tenant`);

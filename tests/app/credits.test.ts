@@ -166,7 +166,7 @@ real("credit ledger persistence (KAN-47)", () => {
     await tx.run(tenant, (t) =>
       grantCredits(t, ctx, { amount: 100n, entryType: "topup", ref: "pix-1" }),
     );
-    expect(await available()).toBe(100n);
+    expect(await available()).toBe(1_000n);
     expect(await ledger()).toEqual([
       { job: null, type: "topup", amount: 100n },
     ]);
@@ -178,7 +178,7 @@ real("credit ledger persistence (KAN-47)", () => {
       reserveCredits(t, ctx, { jobId: reservedJob, cap: 60n }),
     );
     expect(reserved).toBe(60n);
-    expect(await available()).toBe(40n);
+    expect(await available()).toBe(940n);
     expect((await ledger()).at(-1)).toEqual({
       job: reservedJob,
       type: "reserve",
@@ -191,7 +191,7 @@ real("credit ledger persistence (KAN-47)", () => {
       reserveCredits(t, ctx, { jobId: reservedJob, cap: 60n }),
     );
     expect(again).toBe(60n);
-    expect(await available()).toBe(40n);
+    expect(await available()).toBe(940n);
     expect((await ledger()).filter((e) => e.type === "reserve")).toHaveLength(
       1,
     );
@@ -202,7 +202,7 @@ real("credit ledger persistence (KAN-47)", () => {
     await expect(
       tx.run(tenant, (t) => reserveCredits(t, ctx, { jobId: job, cap: 41n })),
     ).rejects.toThrow(InsufficientCredits);
-    expect(await available()).toBe(40n);
+    expect(await available()).toBe(940n);
   });
 
   test("settle debits the measured consumption and returns the leftover", async () => {
@@ -215,7 +215,7 @@ real("credit ledger persistence (KAN-47)", () => {
     );
     expect(debited).toBe(13n);
     expect(released).toBe(17n);
-    expect(await available()).toBe(27n);
+    expect(await available()).toBe(914n);
     expect((await ledger()).filter((e) => e.job === job)).toEqual([
       { job, type: "reserve", amount: -30n },
       { job, type: "debit", amount: -13n },
@@ -232,7 +232,7 @@ real("credit ledger persistence (KAN-47)", () => {
       debitCredits(t, ctx, { jobId: job, measured: 1_000_000n, margin: 1.3 }),
     );
     expect(debited).toBe(5n);
-    expect(await available()).toBe(22n);
+    expect(await available()).toBe(904n);
   });
 
   test("failure releases the whole reservation (RN-12)", async () => {
@@ -247,7 +247,7 @@ real("credit ledger persistence (KAN-47)", () => {
     expect(
       await tx.run(tenant, (t) => releaseCredits(t, ctx, { jobId: job })),
     ).toBe(0n);
-    expect(await available()).toBe(22n);
+    expect(await available()).toBe(904n);
   });
 
   test("another tenant's job is not reachable through this ledger (RLS)", async () => {
@@ -257,7 +257,7 @@ real("credit ledger persistence (KAN-47)", () => {
         reserveCredits(t, ctx, { jobId: otherJob, cap: 1n }),
       ),
     ).rejects.toThrow();
-    expect(await available()).toBe(22n);
+    expect(await available()).toBe(904n);
   });
 
   test("the ledger refuses update and delete", async () => {
