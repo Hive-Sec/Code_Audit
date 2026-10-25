@@ -127,6 +127,17 @@ export interface Database {
     user_agent: string | null;
     ip: string | null;
   };
+  job_transcript_events: {
+    tenant_id: string;
+    job_id: string;
+    seq: number;
+    kind: string;
+    text: string;
+    snippet_path: string | null;
+    snippet_content: string | null;
+    snippet_truncated: boolean | null;
+    created_at: Generated<Date>;
+  };
   credit_ledger: {
     id: Generated<string>;
     tenant_id: string;
