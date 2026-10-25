@@ -22,7 +22,7 @@ import {
   TenantTx,
   createDb,
 } from "../../src/app/database/database";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-42: sessão opaca com expiração/revogação, cookies seguros, CSRF e
 // login na trilha de auditoria.
@@ -113,10 +113,8 @@ real("operator session persistence (KAN-42)", () => {
   let tx: TenantTx;
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
 
     admin = createDb(url as string);
     await admin
@@ -125,7 +123,7 @@ real("operator session persistence (KAN-42)", () => {
         { id: tenant, name: "a", status: "active", key_ref: null, quotas: {} },
       ])
       .execute();
-    tx = new TenantTx(admin);
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {

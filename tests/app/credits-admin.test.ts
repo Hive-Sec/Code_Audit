@@ -10,7 +10,7 @@ import {
   TenantTx,
   createDb,
 } from "../../src/app/database/database";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-48: atribuição manual de crédito e medição de uso.
 
@@ -28,10 +28,8 @@ real("manual grant + usage meter (KAN-48)", () => {
   let jobId: string;
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
     admin = createDb(url as string);
     await admin
       .insertInto("tenants")
@@ -83,7 +81,7 @@ real("manual grant + usage meter (KAN-48)", () => {
         finished_at: null,
       })
       .execute();
-    tx = new TenantTx(admin);
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {
