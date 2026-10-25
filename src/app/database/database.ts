@@ -115,6 +115,12 @@ export interface Database {
     lines_read: number;
     findings_count: number;
     prs_opened: number;
+    turns: Generated<number>;
+    context_tokens: Generated<number>;
+    prompt_version: string | null;
+    pi_version: string | null;
+    extension_version: string | null;
+    skills: Generated<unknown>;
     created_at: Generated<Date>;
   };
   platform_kill_switch: {

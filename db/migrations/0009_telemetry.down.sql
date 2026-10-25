@@ -1,0 +1,9 @@
+drop index usage_meter_tenant_model_idx;
+drop index usage_meter_tenant_created_idx;
+alter table usage_meter
+  drop column turns,
+  drop column context_tokens,
+  drop column prompt_version,
+  drop column pi_version,
+  drop column extension_version,
+  drop column skills;

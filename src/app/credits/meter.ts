@@ -1,8 +1,17 @@
-// Medição de uso por job e etapa (RF-CRD-04, KAN-48). Cada etapa grava uma
-// linha com tokens, duração, arquivos, linhas, achados e PRs abertos. A soma
-// dos tokens é o consumo medido que alimenta o débito no ledger (RN-11).
+// Medição de uso por job e etapa (RF-CRD-04, KAN-48; RF-IA-15, KAN-88). Cada
+// etapa grava uma linha com tokens, duração, arquivos, linhas, achados, PRs
+// abertos, turnos, tamanho do contexto e as versões (prompt, Pi, extensão,
+// skills carregadas) — só métrica e identificador, nunca prompt, trecho de
+// código ou segredo. A soma dos tokens é o consumo medido que alimenta o
+// débito no ledger (RN-11).
 import type { Transaction } from "kysely";
+import { sql } from "kysely";
 import type { Database } from "../database/database";
+
+export interface SkillRef {
+  id: string;
+  version: string;
+}
 
 export interface UsageEntry {
   stage: string;
@@ -15,6 +24,13 @@ export interface UsageEntry {
   lines_read?: number;
   findings_count?: number;
   prs_opened?: number;
+  turns?: number;
+  context_tokens?: number;
+  prompt_version?: string | null;
+  pi_version?: string | null;
+  extension_version?: string | null;
+  /** Skills carregadas nesta etapa (RF-IA-15) — nunca o texto da skill. */
+  skills?: SkillRef[];
 }
 
 export interface UsageSummary {
@@ -26,6 +42,7 @@ export interface UsageSummary {
   total_lines_read: number;
   total_findings: number;
   total_prs: number;
+  total_turns: number;
 }
 
 export const EMPTY_SUMMARY: UsageSummary = {
@@ -37,6 +54,7 @@ export const EMPTY_SUMMARY: UsageSummary = {
   total_lines_read: 0,
   total_findings: 0,
   total_prs: 0,
+  total_turns: 0,
 };
 
 /** Grava uma etapa de medição do job. */
@@ -61,6 +79,12 @@ export async function recordUsage(
       lines_read: entry.lines_read ?? 0,
       findings_count: entry.findings_count ?? 0,
       prs_opened: entry.prs_opened ?? 0,
+      turns: entry.turns ?? 0,
+      context_tokens: entry.context_tokens ?? 0,
+      prompt_version: entry.prompt_version ?? null,
+      pi_version: entry.pi_version ?? null,
+      extension_version: entry.extension_version ?? null,
+      skills: JSON.stringify(entry.skills ?? []),
     })
     .execute();
 }
@@ -82,6 +106,7 @@ export async function jobUsage(
       "lines_read",
       "findings_count",
       "prs_opened",
+      "turns",
     ])
     .where("tenant_id", "=", tenantId)
     .where("job_id", "=", jobId)
@@ -96,7 +121,135 @@ export async function jobUsage(
       total_lines_read: s.total_lines_read + r.lines_read,
       total_findings: s.total_findings + r.findings_count,
       total_prs: s.total_prs + r.prs_opened,
+      total_turns: s.total_turns + r.turns,
     }),
     { ...EMPTY_SUMMARY },
   );
+}
+
+export interface DateRange {
+  from: Date;
+  to: Date;
+}
+
+export interface TokenTotals {
+  input_tokens: number;
+  output_tokens: number;
+  cache_tokens: number;
+}
+
+const zeroTotals = (): TokenTotals => ({
+  input_tokens: 0,
+  output_tokens: 0,
+  cache_tokens: 0,
+});
+
+/** Tokens por etapa do job (RF-IA-15: "por job, etapa"). */
+export async function usageByStage(
+  tx: Transaction<Database>,
+  tenantId: string,
+  jobId: string,
+): Promise<Record<string, TokenTotals>> {
+  const rows = await tx
+    .selectFrom("usage_meter")
+    .select(["stage", "input_tokens", "output_tokens", "cache_tokens"])
+    .where("tenant_id", "=", tenantId)
+    .where("job_id", "=", jobId)
+    .execute();
+  const byStage: Record<string, TokenTotals> = {};
+  for (const r of rows) {
+    byStage[r.stage] ??= zeroTotals();
+    const t = byStage[r.stage];
+    t.input_tokens += r.input_tokens;
+    t.output_tokens += r.output_tokens;
+    t.cache_tokens += r.cache_tokens;
+  }
+  return byStage;
+}
+
+/** Tokens por modelo, no período, dentro do tenant (RF-IA-15: "por modelo"). */
+export async function usageByModel(
+  tx: Transaction<Database>,
+  tenantId: string,
+  range: DateRange,
+): Promise<Record<string, TokenTotals>> {
+  const rows = await tx
+    .selectFrom("usage_meter")
+    .select(["model_id", "input_tokens", "output_tokens", "cache_tokens"])
+    .where("tenant_id", "=", tenantId)
+    .where("created_at", ">=", range.from)
+    .where("created_at", "<", range.to)
+    .execute();
+  const byModel: Record<string, TokenTotals> = {};
+  for (const r of rows) {
+    const key = r.model_id ?? "unknown";
+    byModel[key] ??= zeroTotals();
+    const t = byModel[key];
+    t.input_tokens += r.input_tokens;
+    t.output_tokens += r.output_tokens;
+    t.cache_tokens += r.cache_tokens;
+  }
+  return byModel;
+}
+
+/** Tokens por skill carregada, no período (RF-IA-15: "por skill"). Uma etapa
+ * com N skills soma o mesmo total de tokens em cada uma — a métrica é "esta
+ * skill participou de uma etapa que custou X", não uma divisão exata do
+ * custo entre skills (o provedor não separa por skill). */
+export async function usageBySkill(
+  tx: Transaction<Database>,
+  tenantId: string,
+  range: DateRange,
+): Promise<Record<string, TokenTotals>> {
+  const rows = await tx
+    .selectFrom("usage_meter")
+    .select(["skills", "input_tokens", "output_tokens", "cache_tokens"])
+    .where("tenant_id", "=", tenantId)
+    .where("created_at", ">=", range.from)
+    .where("created_at", "<", range.to)
+    .execute();
+  const bySkill: Record<string, TokenTotals> = {};
+  for (const r of rows) {
+    const skills = Array.isArray(r.skills) ? (r.skills as SkillRef[]) : [];
+    for (const skill of skills) {
+      const key = `${skill.id}@${skill.version}`;
+      bySkill[key] ??= zeroTotals();
+      const t = bySkill[key];
+      t.input_tokens += r.input_tokens;
+      t.output_tokens += r.output_tokens;
+      t.cache_tokens += r.cache_tokens;
+    }
+  }
+  return bySkill;
+}
+
+/** Tokens por dia (UTC), no período (RF-IA-15: "por dia"). */
+export async function usageByDay(
+  tx: Transaction<Database>,
+  tenantId: string,
+  range: DateRange,
+): Promise<Record<string, TokenTotals>> {
+  const rows = await tx
+    .selectFrom("usage_meter")
+    .select([
+      sql<string>`to_char(date_trunc('day', created_at), 'YYYY-MM-DD')`.as(
+        "day",
+      ),
+      "input_tokens",
+      "output_tokens",
+      "cache_tokens",
+    ])
+    .where("tenant_id", "=", tenantId)
+    .where("created_at", ">=", range.from)
+    .where("created_at", "<", range.to)
+    .execute();
+  const byDay: Record<string, TokenTotals> = {};
+  for (const r of rows) {
+    byDay[r.day] ??= zeroTotals();
+    const t = byDay[r.day];
+    t.input_tokens += r.input_tokens;
+    t.output_tokens += r.output_tokens;
+    t.cache_tokens += r.cache_tokens;
+  }
+  return byDay;
 }
