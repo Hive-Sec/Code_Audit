@@ -117,6 +117,16 @@ export interface Database {
     prs_opened: number;
     created_at: Generated<Date>;
   };
+  operator_sessions: {
+    id: Generated<string>;
+    operator_id: string;
+    token_hash: string;
+    created_at: Generated<Date>;
+    expires_at: Date;
+    revoked_at: Date | null;
+    user_agent: string | null;
+    ip: string | null;
+  };
   credit_ledger: {
     id: Generated<string>;
     tenant_id: string;
