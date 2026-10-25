@@ -1,5 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { spawnAndWait } from "./process";
 
 /** Versão do gitleaks fixada (spec v2.0, KAN-31). */
 export const GITLEAKS_VERSION = "8.30.1";
@@ -107,13 +108,12 @@ export function normalizeGitleaks(
 
 /** Confere que o binário é exatamente a versão fixada. */
 export async function assertPinnedGitleaks(rt: GitleaksRuntime): Promise<void> {
-  const p = Bun.spawn([rt.bin, "version"], {
+  const { stdout } = await spawnAndWait([rt.bin, "version"], {
     env: rt.systemEnv,
-    stdout: "pipe",
-    stderr: "pipe",
+    timeoutMs: rt.timeoutMs,
+    captureStdout: true,
   });
-  const out = (await new Response(p.stdout).text()).trim();
-  await p.exited;
+  const out = stdout.trim();
   if (out !== GITLEAKS_VERSION) {
     throw new GitleaksError(
       `gitleaks is not the pinned version: expected ${GITLEAKS_VERSION}, got "${out}"`,
@@ -132,7 +132,7 @@ export async function runGitleaks(
     const configPath = join(dir, "gitleaks.toml");
     const reportPath = join(dir, "report.json");
     writeFileSync(configPath, FIXED_CONFIG, { mode: 0o600 });
-    const proc = Bun.spawn(
+    const { code, timedOut } = await spawnAndWait(
       [
         rt.bin,
         ...gitleaksArgs(
@@ -142,21 +142,8 @@ export async function runGitleaks(
           rt.maxTargetMegabytes ?? 5,
         ),
       ],
-      {
-        cwd: dir,
-        env: rt.systemEnv,
-        stdin: "ignore",
-        stdout: "ignore",
-        stderr: "ignore",
-      },
+      { cwd: dir, env: rt.systemEnv, timeoutMs: rt.timeoutMs },
     );
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      proc.kill();
-    }, rt.timeoutMs);
-    const code = await proc.exited;
-    clearTimeout(timer);
     if (timedOut) throw new GitleaksError("gitleaks timed out");
     if (code !== 0)
       throw new GitleaksError(`gitleaks exited with code ${code}`);

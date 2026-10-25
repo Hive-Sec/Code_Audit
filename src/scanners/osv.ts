@@ -1,5 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { spawnAndWait } from "./process";
 
 /** Versão do OSV-Scanner fixada. */
 export const OSV_VERSION = "2.7.0";
@@ -145,14 +146,12 @@ export function normalizeOsv(raw: unknown, root: string): OsvFinding[] {
 
 /** Confere que o binário é exatamente a versão fixada. */
 export async function assertPinnedOsv(rt: OsvRuntime): Promise<void> {
-  const p = Bun.spawn([rt.bin, "--version"], {
+  const { stdout } = await spawnAndWait([rt.bin, "--version"], {
     env: rt.systemEnv,
-    stdout: "pipe",
-    stderr: "ignore",
+    timeoutMs: rt.timeoutMs,
+    captureStdout: true,
   });
-  const out = (await new Response(p.stdout).text()).trim();
-  await p.exited;
-  const first = out.split("\n")[0]?.trim() ?? "";
+  const first = stdout.trim().split("\n")[0]?.trim() ?? "";
   if (first !== `osv-scanner version: ${OSV_VERSION}`) {
     throw new OsvError(
       `OSV-Scanner is not the pinned version: expected ${OSV_VERSION}, got "${first}"`,
@@ -175,20 +174,10 @@ export async function runOsv(
       XDG_CACHE_HOME: rt.cacheHome,
       LOCALAPPDATA: rt.cacheHome,
     };
-    const proc = Bun.spawn([rt.bin, ...osvArgs(root, reportPath)], {
-      cwd: dir,
-      env,
-      stdin: "ignore",
-      stdout: "ignore",
-      stderr: "ignore",
-    });
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      proc.kill();
-    }, rt.timeoutMs);
-    const code = await proc.exited;
-    clearTimeout(timer);
+    const { code, timedOut } = await spawnAndWait(
+      [rt.bin, ...osvArgs(root, reportPath)],
+      { cwd: dir, env, timeoutMs: rt.timeoutMs },
+    );
     if (timedOut) throw new OsvError("OSV-Scanner timed out");
     // 0 = sem achados, 1 = achados, 128 = nenhum pacote encontrado
     if (code === 128) return [];

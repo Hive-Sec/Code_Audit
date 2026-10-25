@@ -1,5 +1,6 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { spawnAndWait } from "./process";
 
 /** Versão do Trivy fixada. */
 export const TRIVY_VERSION = "0.72.0";
@@ -180,13 +181,12 @@ export function normalizeTrivy(raw: unknown, root: string): TrivyFinding[] {
 
 /** Confere que o binário é exatamente a versão fixada. */
 export async function assertPinnedTrivy(rt: TrivyRuntime): Promise<void> {
-  const p = Bun.spawn([rt.bin, "--version"], {
+  const { stdout } = await spawnAndWait([rt.bin, "--version"], {
     env: rt.systemEnv,
-    stdout: "pipe",
-    stderr: "ignore",
+    timeoutMs: rt.timeoutMs,
+    captureStdout: true,
   });
-  const out = (await new Response(p.stdout).text()).trim();
-  await p.exited;
+  const out = stdout.trim();
   if (out.split("\n")[0]?.trim() !== `Version: ${TRIVY_VERSION}`) {
     throw new TrivyError(
       `Trivy is not the pinned version: expected ${TRIVY_VERSION}, got "${out.split("\n")[0]}"`,
@@ -203,23 +203,10 @@ export async function runTrivy(
   const dir = mkdtempSync(join(rt.workDir, "trivy-"));
   try {
     const reportPath = join(dir, "report.json");
-    const proc = Bun.spawn(
+    const { code, timedOut } = await spawnAndWait(
       [rt.bin, ...trivyArgs(root, rt.cacheDir, reportPath)],
-      {
-        cwd: dir,
-        env: rt.systemEnv,
-        stdin: "ignore",
-        stdout: "ignore",
-        stderr: "ignore",
-      },
+      { cwd: dir, env: rt.systemEnv, timeoutMs: rt.timeoutMs },
     );
-    let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      proc.kill();
-    }, rt.timeoutMs);
-    const code = await proc.exited;
-    clearTimeout(timer);
     if (timedOut) throw new TrivyError("Trivy timed out");
     if (code !== 0) throw new TrivyError(`Trivy exited with code ${code}`);
     let raw: unknown;
