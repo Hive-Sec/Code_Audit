@@ -172,6 +172,17 @@ export interface Database {
     created_by: string | null;
     created_at: Generated<Date>;
   };
+  skill_benchmark_runs: {
+    id: Generated<string>;
+    skill_id: string;
+    version: string;
+    precision_score: number;
+    recall_score: number;
+    /** bigint: o driver devolve como string */
+    total_tokens: string;
+    cost_cents: number;
+    created_at: Generated<Date>;
+  };
 }
 
 export const DB = Symbol("DB");
