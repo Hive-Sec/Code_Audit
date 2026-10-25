@@ -99,6 +99,27 @@ describe("finding row", () => {
     const row = toRow(finding(), ctx, "55555555-5555-5555-5555-555555555555");
     expect(row.first_seen_job).toBe("55555555-5555-5555-5555-555555555555");
   });
+
+  test("carries cwe/skill_id/skill_version through when the agent set them (KAN-90)", () => {
+    const row = toRow(
+      finding({
+        cwe: "CWE-89",
+        skill_id: "hive-vuln-sqli",
+        skill_version: "1.0.0",
+      }),
+      ctx,
+    );
+    expect(row.cwe).toBe("CWE-89");
+    expect(row.skill_id).toBe("hive-vuln-sqli");
+    expect(row.skill_version).toBe("1.0.0");
+  });
+
+  test("a scanner finding with none of those fields stores null, not undefined", () => {
+    const row = toRow(finding(), ctx);
+    expect(row.cwe).toBeNull();
+    expect(row.skill_id).toBeNull();
+    expect(row.skill_version).toBeNull();
+  });
 });
 
 /** Tx falsa: registra o que a Kysely receberia e devolve o histórico combinado. */
