@@ -46,9 +46,14 @@ export async function appendTranscriptEvent(
   ctx: TranscriptContext,
   event: FilteredTranscriptEvent,
 ): Promise<StoredTranscriptEvent> {
+  // Filtro de tenant_id explícito, sem depender só da RLS (0007): a role que
+  // roda em dev/CI (postgres, superusuário) tem BYPASSRLS, então a policy de
+  // 0002/0007 não é de fato aplicada nesse ambiente (visto no KAN-50, mesma
+  // classe de bug em kill-switch.ts).
   const last = await tx
     .selectFrom("job_transcript_events")
     .select(["seq"])
+    .where("tenant_id", "=", ctx.tenantId)
     .where("job_id", "=", ctx.jobId)
     .orderBy("seq", "desc")
     .limit(1)
@@ -81,6 +86,7 @@ export async function listTranscriptEvents(
   const rows = await tx
     .selectFrom("job_transcript_events")
     .selectAll()
+    .where("tenant_id", "=", ctx.tenantId)
     .where("job_id", "=", ctx.jobId)
     .where("seq", ">", afterSeq)
     .orderBy("seq", "asc")

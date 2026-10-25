@@ -11,7 +11,7 @@ import {
   appendTranscriptEvent,
   listTranscriptEvents,
 } from "../../src/app/transcript/transcript.repository";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-51: grava e relê a transcrição filtrada de um job, isolada por tenant.
 
@@ -54,10 +54,8 @@ real("transcript event persistence (KAN-51)", () => {
   };
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
 
     admin = createDb(url as string);
     await admin
@@ -80,7 +78,7 @@ real("transcript event persistence (KAN-51)", () => {
         band: null,
       })
       .execute();
-    tx = new TenantTx(admin);
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {
