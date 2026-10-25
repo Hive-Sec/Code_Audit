@@ -20,7 +20,7 @@ import {
   TenantTx,
   createDb,
 } from "../../src/app/database/database";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-54: trilha de auditoria append-only com hash encadeado (RF-AUD-01..04, RNF-30).
 
@@ -139,10 +139,8 @@ real("audit trail persistence (KAN-54)", () => {
     );
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
 
     admin = createDb(url as string);
     await admin
@@ -152,7 +150,9 @@ real("audit trail persistence (KAN-54)", () => {
         { id: other, name: "b", status: "active", key_ref: null, quotas: {} },
       ])
       .execute();
-    tx = new TenantTx(admin);
+    // TenantTx sobre a role de app (sem BYPASSRLS): o teste de isolamento por
+    // tenant (abaixo) só vale alguma coisa se a RLS estiver de fato em jogo.
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {

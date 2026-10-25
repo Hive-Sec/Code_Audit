@@ -15,7 +15,7 @@ import {
   resumeJob,
 } from "../../src/app/jobs/control";
 import { JOB_STATUSES, type JobStatus } from "../../src/app/jobs/state";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-68: cancelar e retomar pela janela, sem inventar transição.
 
@@ -155,10 +155,8 @@ maybe("control over a real database", () => {
     });
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
     admin = createDb(url as string);
     await admin
       .insertInto("tenants")
@@ -183,7 +181,7 @@ maybe("control over a real database", () => {
         band: null,
       })
       .execute();
-    tx = new TenantTx(admin);
+    tx = new TenantTx(createAppDb(url as string));
     await tx.run(tenant, (t) =>
       grantCredits(t, credits, { amount: 1_000n, entryType: "topup" }),
     );
