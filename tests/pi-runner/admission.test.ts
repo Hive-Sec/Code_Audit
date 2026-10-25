@@ -75,6 +75,24 @@ describe("admission signal", () => {
         .reason,
     ).toBe("at_capacity");
   });
+
+  test("the kill switch (KAN-50) blocks even a roomy, idle host", () => {
+    expect(decideAdmission(capacity(), 0, DEFAULT_LIMITS, true)).toEqual({
+      admit: false,
+      reason: "kill_switch",
+    });
+  });
+
+  test("the kill switch wins over every other reason", () => {
+    expect(
+      decideAdmission(
+        capacity({ free_memory_bytes: 1 * MiB, slots: 1 }),
+        5,
+        DEFAULT_LIMITS,
+        true,
+      ).reason,
+    ).toBe("kill_switch");
+  });
 });
 
 describe("saturation (T-14)", () => {
