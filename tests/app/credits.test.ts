@@ -18,7 +18,7 @@ import {
   TenantTx,
   createDb,
 } from "../../src/app/database/database";
-import { migrateUp } from "../../src/db/migrate";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-47: reserva, débito, liberação e teto no razão append-only (RN-10..12).
 
@@ -112,10 +112,8 @@ real("credit ledger persistence (KAN-47)", () => {
   };
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
 
     admin = createDb(url as string);
     await admin
@@ -138,7 +136,9 @@ real("credit ledger persistence (KAN-47)", () => {
         band: null,
       })
       .execute();
-    tx = new TenantTx(admin);
+    // Sobre a role de app (sem BYPASSRLS): o teste de RLS abaixo só prova algo
+    // se a política realmente estiver em jogo.
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {
