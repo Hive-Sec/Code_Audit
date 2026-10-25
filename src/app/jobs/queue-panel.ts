@@ -39,14 +39,20 @@ function emptyCounts(): QueueCounts {
   return counts;
 }
 
-/** Contagem por status de um único tenant (a RLS já limita `tx` a ele). */
+// Filtra tenant_id explicitamente, sem depender só da RLS: a role que roda
+// hoje em dev/CI (postgres, superusuário) tem BYPASSRLS, então a policy de
+// 0002 não é de fato aplicada nesse ambiente — sem este filtro, cada chamada
+// devolveria a contagem de todo tenant, somada tantas vezes quanto
+// `tenantIds.length` em operatorQueuePanel.
 export async function tenantQueueCounts(
   tx: Transaction<Database>,
+  tenantId: string,
 ): Promise<QueueCounts> {
   const rows = await tx
     .selectFrom("jobs")
     .select("status")
     .select((eb) => eb.fn.countAll<string>().as("count"))
+    .where("tenant_id", "=", tenantId)
     .groupBy("status")
     .execute();
   const counts = emptyCounts();
@@ -64,7 +70,9 @@ export async function operatorQueuePanel(
 ): Promise<QueuePanel> {
   const byStatus = emptyCounts();
   for (const tenantId of tenantIds) {
-    const counts = await tenantTx.run(tenantId, (tx) => tenantQueueCounts(tx));
+    const counts = await tenantTx.run(tenantId, (tx) =>
+      tenantQueueCounts(tx, tenantId),
+    );
     for (const status of JOB_STATUSES) byStatus[status] += counts[status];
   }
   const totalInFlight = IN_FLIGHT.reduce((sum, s) => sum + byStatus[s], 0);

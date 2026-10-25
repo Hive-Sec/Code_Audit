@@ -65,12 +65,18 @@ export async function isKillSwitchEngaged(
   return (await killSwitchState(db)).engaged;
 }
 
+// Filtra tenant_id explicitamente, sem depender só da RLS: a role que roda
+// hoje em dev/CI (postgres, superusuário) tem BYPASSRLS, então a policy de
+// 0002 não é de fato aplicada nesse ambiente e uma consulta sem filtro
+// próprio devolveria job de todo tenant, não só do `tenantId` do laço.
 async function listNonTerminalJobIds(
   tx: Transaction<Database>,
+  tenantId: string,
 ): Promise<{ id: string; status: JobStatus }[]> {
   const rows = await tx
     .selectFrom("jobs")
     .select(["id", "status"])
+    .where("tenant_id", "=", tenantId)
     .where("status", "not in", TERMINAL_STATUSES as string[])
     .execute();
   return rows.map((r) => ({ id: r.id, status: r.status as JobStatus }));
@@ -123,7 +129,7 @@ export async function engageKillSwitch(
   const canceled: CanceledJob[] = [];
   for (const tenantId of affectedTenantIds) {
     await tenantTx.run(tenantId, async (tx) => {
-      const jobs = await listNonTerminalJobIds(tx);
+      const jobs = await listNonTerminalJobIds(tx, tenantId);
       for (const job of jobs) {
         await cancelJob(
           tx,
