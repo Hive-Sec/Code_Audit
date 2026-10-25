@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { createHmac } from "node:crypto";
+import { createHmac, generateKeyPairSync } from "node:crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { sql } from "kysely";
 import { createApp } from "../../src/app/bootstrap";
@@ -10,9 +10,14 @@ import { verifyGithubSignature } from "../../src/app/webhooks/github-signature";
 const SECRET = "test-webhook-secret-123456";
 const MASTER_KEY =
   "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+const APP_PRIVATE_KEY = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+}).privateKey.export({ type: "pkcs1", format: "pem" }) as string;
 const env = {
   DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x",
   GITHUB_WEBHOOK_SECRET: SECRET,
+  GITHUB_APP_ID: "123456",
+  GITHUB_APP_PRIVATE_KEY: APP_PRIVATE_KEY,
   EVIDENCE_MASTER_KEY: MASTER_KEY,
   PORT: "0",
   RUNTIME_TLS_CERT: "/tls/api.pem",
@@ -28,6 +33,8 @@ describe("configuration", () => {
       port: 0,
       databaseUrl: env.DATABASE_URL,
       githubWebhookSecret: SECRET,
+      githubAppId: env.GITHUB_APP_ID,
+      githubAppPrivateKey: env.GITHUB_APP_PRIVATE_KEY,
       evidenceMasterKey: MASTER_KEY,
       runtimePort: 50051,
       runtimeTlsCert: env.RUNTIME_TLS_CERT,
@@ -45,6 +52,8 @@ describe("configuration", () => {
     }
     expect(message).toContain("DATABASE_URL");
     expect(message).toContain("GITHUB_WEBHOOK_SECRET");
+    expect(message).toContain("GITHUB_APP_ID");
+    expect(message).toContain("GITHUB_APP_PRIVATE_KEY");
     expect(message).toContain("EVIDENCE_MASTER_KEY");
     expect(message).toContain("PORT");
     expect(message).toContain("RUNTIME_TLS_CERT");

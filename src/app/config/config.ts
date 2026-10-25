@@ -6,6 +6,10 @@ export interface AppConfig {
   port: number;
   databaseUrl: string;
   githubWebhookSecret: string;
+  /** Id numérico da GitHub App (RF-REP-01, KAN-43). */
+  githubAppId: string;
+  /** Chave privada RSA da App, PEM completo (com as quebras de linha). */
+  githubAppPrivateKey: string;
   /** Chave mestra da evidência curta (RN-32), 64 caracteres hex. */
   evidenceMasterKey: string;
   /** API do runtime (seção 8.3): gRPC sobre HTTP/2, só com certificado de cliente. */
@@ -54,6 +58,19 @@ export function loadConfig(
     problems.push("EVIDENCE_MASTER_KEY must be 64 hex characters");
   }
 
+  const githubAppId = env.GITHUB_APP_ID ?? "";
+  if (!/^\d+$/.test(githubAppId)) {
+    problems.push("GITHUB_APP_ID must be numeric");
+  }
+
+  const githubAppPrivateKey = env.GITHUB_APP_PRIVATE_KEY ?? "";
+  if (
+    !githubAppPrivateKey.includes("BEGIN") ||
+    !githubAppPrivateKey.includes("PRIVATE KEY")
+  ) {
+    problems.push("GITHUB_APP_PRIVATE_KEY must be a PEM private key");
+  }
+
   // mTLS obrigatório: sem certificado de cliente a rota do runtime não sobe.
   const runtimePort = Number(env.RUNTIME_PORT ?? 50051);
   if (
@@ -83,6 +100,8 @@ export function loadConfig(
     port,
     databaseUrl,
     githubWebhookSecret,
+    githubAppId,
+    githubAppPrivateKey,
     evidenceMasterKey,
     runtimePort,
     runtimeTlsCert,
