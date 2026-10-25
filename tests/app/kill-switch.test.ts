@@ -14,8 +14,8 @@ import {
 } from "../../src/app/jobs/kill-switch";
 import { operatorQueuePanel } from "../../src/app/jobs/queue-panel";
 import type { JobStatus } from "../../src/app/jobs/state";
-import { migrateUp } from "../../src/db/migrate";
 import { DEFAULT_LIMITS, decideAdmission } from "../../src/pi-runner/admission";
+import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-50: painel de fila, kill switch e auditoria de toda ação do operador.
 
@@ -61,10 +61,8 @@ real("kill switch and queue panel (KAN-50)", () => {
   };
 
   beforeAll(async () => {
+    await resetSchemaWithAppRole(url as string);
     raw = new SQL(url as string);
-    await raw`drop schema if exists public cascade`;
-    await raw`create schema public`;
-    await migrateUp(raw);
     admin = createDb(url as string);
     await admin
       .insertInto("tenants")
@@ -98,7 +96,10 @@ real("kill switch and queue panel (KAN-50)", () => {
         },
       ])
       .execute();
-    tx = new TenantTx(admin);
+    // Sobre a role de app (sem BYPASSRLS): foi exatamente a falta disto que
+    // deixou passar o bug do laço sem filtro de tenant_id em kill-switch.ts
+    // (job de outro tenant cancelado/auditado sob o tenant errado).
+    tx = new TenantTx(createAppDb(url as string));
   });
 
   afterAll(async () => {
