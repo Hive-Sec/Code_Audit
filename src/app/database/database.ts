@@ -117,6 +117,14 @@ export interface Database {
     prs_opened: number;
     created_at: Generated<Date>;
   };
+  platform_kill_switch: {
+    id: boolean;
+    engaged: boolean;
+    engaged_by: string | null;
+    engaged_at: Date | null;
+    reason: string | null;
+    updated_at: Generated<Date>;
+  };
   operator_sessions: {
     id: Generated<string>;
     operator_id: string;

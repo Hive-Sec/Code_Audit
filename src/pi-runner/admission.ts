@@ -27,7 +27,13 @@ export interface AdmissionLimits {
 
 export interface AdmissionDecision {
   admit: boolean;
-  reason: "ok" | "at_capacity" | "low_memory" | "low_swap" | "high_psi";
+  reason:
+    | "ok"
+    | "at_capacity"
+    | "low_memory"
+    | "low_swap"
+    | "high_psi"
+    | "kill_switch";
 }
 
 // Valores iniciais de partida. Não são medida: RNF-18 manda definir a
@@ -40,15 +46,19 @@ export const DEFAULT_LIMITS: AdmissionLimits = {
 };
 
 /**
- * Decide se cabe mais um job. A ordem das checagens é a ordem em que os motivos
- * são reportados: concorrência primeiro (barato e definitivo), depois memória,
- * swap e PSI — do mais grosseiro para o mais fino.
+ * Decide se cabe mais um job. O kill switch do operador (KAN-50) vem antes de
+ * qualquer sinal de capacidade: estando acionado, nenhum job novo entra,
+ * mesmo com a máquina livre. Depois dele, a ordem é a ordem em que os
+ * motivos são reportados: concorrência primeiro (barato e definitivo),
+ * depois memória, swap e PSI — do mais grosseiro para o mais fino.
  */
 export function decideAdmission(
   capacity: Capacity,
   inFlight: number,
   limits: AdmissionLimits = DEFAULT_LIMITS,
+  killSwitchEngaged = false,
 ): AdmissionDecision {
+  if (killSwitchEngaged) return { admit: false, reason: "kill_switch" };
   const slots = Math.min(capacity.slots, limits.max_concurrency);
   if (inFlight >= slots) return { admit: false, reason: "at_capacity" };
   if (capacity.free_memory_bytes < limits.min_free_memory_bytes) {
