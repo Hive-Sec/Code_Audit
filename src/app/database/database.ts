@@ -82,6 +82,10 @@ export interface Database {
     fix_text: string;
     confidence: string;
     status: string;
+    dismiss_reason: string | null;
+    cwe: string | null;
+    skill_id: string | null;
+    skill_version: string | null;
     first_seen_job: string;
     /** preenchida pelo banco */
     created_at: Generated<Date>;

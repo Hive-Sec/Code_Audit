@@ -1,7 +1,28 @@
 import type { Transaction } from "kysely";
 import type { Finding } from "../../normalizer/normalize";
+import { appendAudit } from "../audit/audit.repository";
 import type { Database } from "../database/database";
 import { sealEvidence } from "./evidence";
+
+// RF-FND-05: ciclo de vida fechado do finding. "confirmado" não é um status
+// próprio — é qualquer coisa que não seja o encerramento sem correção
+// (false_positive/risk_accepted); avançar para in_fix já é a confirmação.
+export const FINDING_STATUSES = [
+  "open",
+  "in_fix",
+  "pr_opened",
+  "fixed",
+  "false_positive",
+  "risk_accepted",
+] as const;
+export type FindingStatus = (typeof FINDING_STATUSES)[number];
+
+// RF-FND-05: motivo de dispensa é lista fechada só quando o status fecha o
+// finding sem corrigir.
+const DISMISSAL_STATUSES: readonly FindingStatus[] = [
+  "false_positive",
+  "risk_accepted",
+];
 
 export interface FindingsContext {
   tenantId: string;
@@ -30,6 +51,10 @@ export interface FindingsRow {
   fix_text: string;
   confidence: string;
   status: string;
+  dismiss_reason: string | null;
+  cwe: string | null;
+  skill_id: string | null;
+  skill_version: string | null;
   first_seen_job: string;
 }
 
@@ -63,8 +88,65 @@ export function toRow(
     fix_text: f.fix_text,
     confidence: f.confidence,
     status: "open",
+    dismiss_reason: null,
+    cwe: f.cwe ?? null,
+    skill_id: f.skill_id ?? null,
+    skill_version: f.skill_version ?? null,
     first_seen_job: firstSeenJob,
   };
+}
+
+export class InvalidFindingStatus extends Error {}
+
+/**
+ * Avança o ciclo de vida do finding (RF-FND-05). Marcar `false_positive` ou
+ * `risk_accepted` sem motivo é recusado — a lista de motivos em si é fechada
+ * do lado de quem aciona isto (console/CLI), não validada aqui, igual ao
+ * `reason` de outras ações do operador neste projeto (texto não vazio).
+ * Audita quem decidiu (operador ou usuário).
+ */
+export async function setFindingStatus(
+  tx: Transaction<Database>,
+  ctx: FindingsContext,
+  input: {
+    findingId: string;
+    status: FindingStatus;
+    actorId: string;
+    actorType: "user" | "operator";
+    dismissReason?: string;
+  },
+): Promise<void> {
+  if (
+    DISMISSAL_STATUSES.includes(input.status) &&
+    (!input.dismissReason || input.dismissReason.trim() === "")
+  ) {
+    throw new InvalidFindingStatus(
+      `dismissReason is required when marking a finding as ${input.status}`,
+    );
+  }
+  await tx
+    .updateTable("findings")
+    .set({
+      status: input.status,
+      dismiss_reason: DISMISSAL_STATUSES.includes(input.status)
+        ? (input.dismissReason as string)
+        : null,
+    })
+    .where("tenant_id", "=", ctx.tenantId)
+    .where("id", "=", input.findingId)
+    .execute();
+  await appendAudit(
+    tx,
+    { tenantId: ctx.tenantId },
+    {
+      actor_type: input.actorType,
+      actor_id: input.actorId,
+      action: "finding.status",
+      target: input.findingId,
+      job_id: ctx.jobId,
+      params: { status: input.status, reason: input.dismissReason ?? null },
+    },
+  );
 }
 
 /**
