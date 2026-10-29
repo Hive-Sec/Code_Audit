@@ -146,6 +146,20 @@ export interface Database {
     snippet_truncated: boolean | null;
     created_at: Generated<Date>;
   };
+  break_glass_requests: {
+    id: Generated<string>;
+    tenant_id: string;
+    requested_by: string;
+    reason: string;
+    requested_at: Generated<Date>;
+    expires_at: Date;
+    revoked_at: Date | null;
+  };
+  break_glass_approvals: {
+    request_id: string;
+    approver_id: string;
+    approved_at: Generated<Date>;
+  };
   credit_ledger: {
     id: Generated<string>;
     tenant_id: string;
