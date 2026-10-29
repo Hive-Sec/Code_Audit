@@ -1,6 +1,7 @@
 import { realpathSync, statSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { ToolRefusal } from "./errors";
+import { checkFileExclusion } from "./exclusions";
 
 const CREDENTIAL_NAMES = [
   /^\.env(\..*)?$/i,
@@ -31,7 +32,8 @@ function inside(parent: string, child: string): boolean {
 /**
  * Resolve um caminho do agente para um arquivo real dentro do escopo.
  * Recusa caminho absoluto, `..`, symlink que sai da árvore, fora dos
- * diretórios do gate 1 e arquivos de credencial.
+ * diretórios do gate 1, arquivos de credencial e arquivos excluídos
+ * (testes, vendor, lockfiles, gerados e minificados - KAN-93).
  */
 export function resolveInScope(
   scope: Scope,
@@ -71,6 +73,16 @@ export function resolveInScope(
   const rel = relative(root, real).split(sep).join("/");
   if (st.isFile() && isCredentialName(basename(real))) {
     throw new ToolRefusal("credential_file", `credential file: ${rel}`);
+  }
+  // Exclusão de arquivos e diretórios sem valor de segurança (KAN-93, P-07, RF-IA-06)
+  if (rel !== "" && rel !== ".") {
+    const exclusion = checkFileExclusion(rel);
+    if (exclusion.excluded) {
+      throw new ToolRefusal(
+        "excluded_file",
+        `excluded ${exclusion.reason} path: ${rel}`,
+      );
+    }
   }
   return real;
 }

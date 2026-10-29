@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ToolRefusal } from "./errors";
+import { checkFileExclusion } from "./exclusions";
 import { TOOL_NAMES } from "./schemas";
 import { type Scope, isCredentialName, resolveInScope } from "./scope";
 
@@ -15,6 +16,10 @@ export interface AuditEntry {
   reason?: string;
 }
 
+export interface GuardBudgetTracker {
+  recordTurn: () => { allowed: boolean; warning?: string };
+}
+
 export interface GuardConfig {
   mode: JobMode;
   scope: Scope;
@@ -22,6 +27,8 @@ export interface GuardConfig {
   editTarget?: string;
   /** Recebe uma entrada por decisão. Nunca recebe conteúdo de arquivo. */
   audit: (entry: AuditEntry) => void;
+  /** Opcional: controle de turnos por faixa de repositório (KAN-93, RF-IA-06, P-07). */
+  budget?: GuardBudgetTracker;
 }
 
 const NATIVE_READONLY = ["read", "grep", "find", "ls"] as const;
@@ -44,6 +51,8 @@ function checkGlob(pattern: unknown): void {
  * reescritos em `input` como absolutos reais: o Pi resolve caminhos relativos
  * contra o cwd, que fica fora da árvore, então o que foi validado precisa ser
  * exatamente o que executa.
+ *
+ * Também impõe o teto de turnos do job (KAN-93, RF-IA-06, P-07).
  */
 export function guardToolCall(
   cfg: GuardConfig,
@@ -57,6 +66,15 @@ export function guardToolCall(
         ? "edit only exists in fix mode"
         : `tool not in allowlist: ${toolName}`,
     );
+  }
+  if (cfg.budget) {
+    const turn = cfg.budget.recordTurn();
+    if (!turn.allowed) {
+      throw new ToolRefusal(
+        "limit_reached",
+        turn.warning ?? "turn budget ceiling reached",
+      );
+    }
   }
   const raw = input.path;
   switch (toolName) {
@@ -112,17 +130,22 @@ export function guardToolCall(
   }
 }
 
-/** Remove linhas que citam arquivo de credencial da saída de grep, find e ls. */
+/**
+ * Remove linhas que citam arquivos de credencial ou arquivos excluídos
+ * (testes, vendor, lockfiles, gerados, minificados) da saída de grep, find e ls.
+ */
 export function redactCredentialLines(text: string): string {
   let omitted = 0;
   const kept = text.split("\n").filter((line) => {
     const lead = line.split(":")[0] ?? "";
-    const segments = lead.split(/[\/]/).map((s) => s.trim());
-    const hit = segments.some((s) => s !== "" && isCredentialName(s));
-    if (hit) omitted += 1;
-    return !hit;
+    const segments = lead.split(/[\/\\]/).map((s) => s.trim());
+    const hitCred = segments.some((s) => s !== "" && isCredentialName(s));
+    const hitExcl = checkFileExclusion(lead).excluded;
+    if (hitCred || hitExcl) omitted += 1;
+    return !hitCred && !hitExcl;
   });
-  if (omitted > 0) kept.push(`[${omitted} line(s) omitted: credential file]`);
+  if (omitted > 0)
+    kept.push(`[${omitted} line(s) omitted: credential or excluded file]`);
   return kept.join("\n");
 }
 

@@ -2,6 +2,7 @@ export type RefusalCode =
   | "invalid_params"
   | "out_of_scope"
   | "credential_file"
+  | "excluded_file"
   | "no_evidence"
   | "limit_reached"
   | "job_finished";
