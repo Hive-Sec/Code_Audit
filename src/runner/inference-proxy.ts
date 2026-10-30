@@ -1,10 +1,13 @@
+import type { JobBudgetTracker } from "./budget";
+
 /**
- * Proxy de inferência do estágio ANALYZE (RF-RUN-05, KAN-37).
+ * Proxy de inferência do estágio ANALYZE (RF-RUN-05, KAN-37, KAN-93).
  *
  * Único destino de rede que o sandbox do Pi alcança durante ANALYZE — a
  * restrição de rede em si é responsabilidade do host/firewall (D-20,
  * infra/host/nftables-vps-b.conf); este módulo é o lado aplicativo: dono
- * exclusivo da chave do provedor, com teto de gasto por máquina e
+ * exclusivo da chave do provedor, com teto de gasto por máquina,
+ * teto de tokens por faixa de repositório (KAN-93, RF-IA-06, P-07) e
  * contagem de tokens por job para o usage_meter.
  *
  * A chave nunca vem da requisição do sandbox (que só manda model + body do
@@ -71,6 +74,8 @@ export interface InferenceProxyDeps {
     model: string,
     usage: InferenceUsage,
   ) => Promise<void>;
+  /** Opcional: rastreador de teto de gastos do job (KAN-93, RF-IA-06, P-07). */
+  jobBudget?: JobBudgetTracker;
 }
 
 function extractUsage(json: Record<string, unknown>): InferenceUsage {
@@ -101,6 +106,8 @@ function usageCostCents(
  * Nunca aceita URL do chamador: `cfg.providerBaseUrl` é o único destino
  * possível, o que é o que garante o critério de aceite "sandbox não
  * alcança nenhum outro destino" do lado aplicativo (T-08).
+ *
+ * Aplica teto de gasto por máquina e teto de tokens por job (KAN-93).
  */
 export async function handleInferenceRequest(
   req: InferenceRequest,
@@ -125,6 +132,14 @@ export async function handleInferenceRequest(
     );
   }
 
+  if (deps.jobBudget?.isBudgetReached) {
+    throw new InferenceProxyError(
+      deps.jobBudget.warning ?? "job token budget ceiling reached",
+      "job_budget_ceiling",
+      402,
+    );
+  }
+
   const { status, json } = await deps.forward(
     cfg.providerBaseUrl,
     apiKey,
@@ -133,6 +148,10 @@ export async function handleInferenceRequest(
   const usage = extractUsage(json);
 
   await deps.record(req.tenantId, req.jobId, req.model, usage);
+
+  if (deps.jobBudget) {
+    deps.jobBudget.recordTokens(usage.inputTokens, usage.outputTokens);
+  }
 
   return { status, body: json, usage };
 }
