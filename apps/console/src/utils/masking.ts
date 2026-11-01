@@ -4,12 +4,11 @@
  */
 
 const KEEP = 2;
-const MIN_LENGTH_TO_KEEP_ENDS = 8;
 
-export function maskSecret(value: string): string {
+export function maskSecret(value: string, head = KEEP, tail = KEEP): string {
   if (!value) return "";
-  if (value.length < MIN_LENGTH_TO_KEEP_ENDS) return "***";
-  return `${value.slice(0, KEEP)}***${value.slice(-KEEP)}`;
+  if (value.length < head + tail + 4) return "***";
+  return `${value.slice(0, head)}***${value.slice(-tail)}`;
 }
 
 const KNOWN_PREFIX =
@@ -41,9 +40,9 @@ export function looksSecret(token: string): boolean {
  * Sanitiza trechos livres de texto (linhas de log, descrições de ação, etc.),
  * substituindo qualquer token com características de segredo.
  */
-export function sanitizeText(text: string): string {
+export function sanitizeText(text: string, head = KEEP, tail = KEEP): string {
   if (!text) return "";
   return text.replace(TOKEN, (token) =>
-    looksSecret(token) ? maskSecret(token) : token,
+    looksSecret(token) ? maskSecret(token, head, tail) : token,
   );
 }
