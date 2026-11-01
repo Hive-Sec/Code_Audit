@@ -5,40 +5,11 @@ import { maskEvidence } from "./mask";
 /** Versão da CLI fixada para evitar mudanças silenciosas no motor. */
 export const SEMGREP_VERSION = "1.183.0";
 
-// Regras próprias da HIVE; nenhuma regra do registry do Semgrep é carregada.
-const FIXED_RULES = `rules:
-  - id: hive.javascript.eval
-    languages: [javascript, typescript]
-    mode: taint
-    severity: ERROR
-    message: Untrusted request data reaches eval.
-    metadata:
-      cwe: CWE-95
-    pattern-sources:
-      - pattern: $REQ.query.$FIELD
-      - pattern: $REQ.params.$FIELD
-    pattern-sinks:
-      - pattern: eval(...)
-  - id: hive.python.eval
-    languages: [python]
-    mode: taint
-    severity: ERROR
-    message: Untrusted request data reaches eval.
-    metadata:
-      cwe: CWE-95
-    pattern-sources:
-      - pattern: request.args.get(...)
-      - pattern: request.form.get(...)
-    pattern-sinks:
-      - pattern: eval(...)
-  - id: hive.python.pickle-loads
-    languages: [python]
-    severity: WARNING
-    message: Deserializing untrusted data with pickle may execute code.
-    metadata:
-      cwe: CWE-502
-    pattern: pickle.loads(...)
-`;
+// Regras próprias versionadas no pacote; nunca lê configuração do repositório cliente.
+const FIXED_RULES = readFileSync(
+  join(import.meta.dir, "semgrep-rules.yml"),
+  "utf8",
+);
 
 export interface SemgrepRuntime {
   /** Caminho do binário fixado pelo provisionamento do worker. */

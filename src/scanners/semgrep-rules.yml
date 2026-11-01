@@ -1,0 +1,612 @@
+# Regras próprias HIVE alinhadas a OWASP Top 10 2025, API Top 10 2023,
+# ASVS 5.0.0 e Cheat Sheets. Heurísticas de autorização/limites exigem revisão.
+rules:
+  - id: hive.web.a05-2025.javascript.eval
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Untrusted request data reaches dynamic code evaluation.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-sources:
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: hive.web.a05-2025.javascript.command-injection
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Untrusted request data reaches a shell command.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-sources:
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern: child_process.exec($CMD, ...)
+      - pattern: child_process.execSync($CMD, ...)
+
+  - id: hive.web.a05-2025.asvs-v1.javascript.sql-injection
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Request data reaches SQL text; use parameterized query values.
+    metadata:
+      cwe: CWE-89
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+      cheat_sheets: ["SQL Injection Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+      - pattern: $REQ.body.$FIELD
+    pattern-sinks:
+      - patterns:
+          - pattern: $DB.query($QUERY, ...)
+          - focus-metavariable: $QUERY
+      - patterns:
+          - pattern: $DB.execute($QUERY, ...)
+          - focus-metavariable: $QUERY
+      - pattern: $DB.raw($QUERY)
+      - patterns:
+          - pattern: sequelize.query($QUERY, ...)
+          - focus-metavariable: $QUERY
+
+  - id: hive.web.a05-2025.asvs-v1-v3.javascript.dom-xss
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Untrusted data reaches an HTML-parsing DOM sink; prefer textContent or context-aware sanitization.
+    metadata:
+      cwe: CWE-79
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization", "5.0.0 V3 - Web Frontend Security"]
+      cheat_sheets: ["DOM-based XSS Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern: $ELEMENT.innerHTML = $HTML
+      - pattern: $ELEMENT.outerHTML = $HTML
+      - pattern: document.write($HTML)
+
+  - id: hive.api.api7-2023.javascript.ssrf
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Request-controlled URL reaches an outbound HTTP client; validate scheme, host, and resolved IPs.
+    metadata:
+      cwe: CWE-918
+      owasp: [A01:2025, API7:2023]
+      asvs: ["5.0.0 V2 - Validation & Business Logic", "5.0.0 V4 - API & Web Service"]
+      cheat_sheets: ["Server Side Request Forgery Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: $REQ.query.$FIELD
+      - pattern: $REQ.params.$FIELD
+    pattern-sinks:
+      - pattern: fetch($URL, ...)
+      - pattern: axios.get($URL, ...)
+      - pattern: axios.post($URL, ...)
+      - pattern: http.get($URL, ...)
+      - pattern: https.get($URL, ...)
+
+  - id: hive.api.api1-2023.javascript.object-lookup
+    languages: [javascript, typescript]
+    mode: taint
+    severity: INFO
+    message: User-controlled object ID reaches a lookup; verify authorization against the object owner.
+    metadata:
+      cwe: CWE-639
+      owasp: [A01:2025, API1:2023]
+      asvs: ["5.0.0 V8 - Authorization"]
+    pattern-sources:
+      - pattern: $REQ.params.$ID
+      - pattern: $REQ.query.$ID
+    pattern-sinks:
+      - pattern: $MODEL.findById($ID)
+      - pattern: '$MODEL.findOne({..., _id: $ID, ...})'
+      - pattern: $MODEL.findByPk($ID)
+
+  - id: hive.api.api3-2023.javascript.mass-assignment
+    languages: [javascript, typescript]
+    mode: taint
+    severity: INFO
+    message: Request body reaches model creation or update; allowlist writable properties to prevent BOPLA.
+    metadata:
+      cwe: CWE-915
+      owasp: [A01:2025, API3:2023]
+      asvs: ["5.0.0 V4 - API & Web Service", "5.0.0 V8 - Authorization"]
+    pattern-sources:
+      - pattern: $REQ.body
+    pattern-sinks:
+      - pattern: new $MODEL($BODY)
+      - pattern: $MODEL.create($BODY)
+      - pattern: $MODEL.update($BODY, ...)
+
+  - id: hive.api.api4-2023.javascript.unbounded-limit
+    languages: [javascript, typescript]
+    mode: taint
+    severity: INFO
+    message: Client-controlled pagination limit reaches a query; enforce a server-side maximum.
+    metadata:
+      cwe: CWE-400
+      owasp: [A10:2025, API4:2023]
+      asvs: ["5.0.0 V4 - API & Web Service"]
+    pattern-sources:
+      - pattern: $REQ.query.limit
+    pattern-sinks:
+      - pattern: $QUERY.limit($LIMIT)
+      - pattern: $QUERY.take($LIMIT)
+
+  - id: hive.api.api5-2023.javascript.admin-route
+    languages: [javascript, typescript]
+    severity: INFO
+    message: Admin route has no explicit middleware argument; verify function-level authorization is enforced in the handler.
+    metadata:
+      cwe: CWE-862
+      owasp: [A01:2025, API5:2023]
+      asvs: ["5.0.0 V8 - Authorization"]
+    pattern: $APP.$METHOD("/admin", $HANDLER)
+
+  - id: hive.api.api2-2023.javascript.unverified-jwt
+    languages: [javascript, typescript]
+    severity: INFO
+    message: jwt.decode parses claims without verifying the signature; do not use it for authentication or authorization.
+    metadata:
+      cwe: CWE-347
+      owasp: [A07:2025, API2:2023]
+      asvs: ["5.0.0 V6 - Authentication", "5.0.0 V9 - Self-contained Tokens"]
+    pattern: jwt.decode($TOKEN, ...)
+
+  - id: hive.web.a04-2025.javascript.weak-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: MD5 or SHA-1 is unsuitable for password or security-sensitive hashing; use a purpose-built password hash or modern cryptographic primitive.
+    metadata:
+      cwe: CWE-328
+      owasp: [A04:2025]
+      asvs: ["5.0.0 V11 - Cryptography"]
+    pattern-either:
+      - pattern: crypto.createHash("md5", ...)
+      - pattern: crypto.createHash("sha1", ...)
+      - pattern: createHash("md5", ...)
+      - pattern: createHash("sha1", ...)
+
+  - id: hive.web.a02-2025.javascript.tls-verification-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: TLS certificate verification is disabled, allowing interception of outbound connections.
+    metadata:
+      cwe: CWE-295
+      owasp: [A02:2025, API8:2023]
+      asvs: ["5.0.0 V12 - Secure Communication"]
+    pattern-either:
+      - pattern: 'process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"'
+      - pattern: '{ ..., rejectUnauthorized: false, ... }'
+
+  - id: hive.web.a09-2025.javascript.log-credential
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Authentication material is written to a log; redact secrets and credentials.
+    metadata:
+      cwe: CWE-532
+      owasp: [A09:2025]
+      asvs: ["5.0.0 V16 - Security Logging & Error Handling"]
+    pattern-either:
+      - pattern: console.$METHOD($REQ.headers.authorization, ...)
+      - pattern: console.$METHOD($REQ.body.password, ...)
+      - pattern: console.$METHOD($REQ.cookies.$TOKEN, ...)
+
+  - id: hive.api.api10-2023.javascript.external-data-eval
+    languages: [javascript, typescript]
+    mode: taint
+    severity: ERROR
+    message: Data returned by an external API reaches dynamic code evaluation; treat API responses as untrusted.
+    metadata:
+      cwe: CWE-94
+      owasp: [A05:2025, API10:2023]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization", "5.0.0 V13 - API & Web Service"]
+    pattern-sources:
+      - pattern: await $RESPONSE.text()
+      - pattern: await $RESPONSE.json()
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: hive.web.a05-2025.python.eval
+    languages: [python]
+    mode: taint
+    severity: ERROR
+    message: Untrusted request data reaches dynamic code evaluation.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: hive.web.a05-2025.python.command-injection
+    languages: [python]
+    severity: WARNING
+    message: Process execution uses a shell or direct command API; verify arguments are not attacker-controlled.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-either:
+      - pattern: os.system($CMD)
+      - pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: hive.web.a05-2025.python.sql-injection
+    languages: [python]
+    mode: taint
+    severity: ERROR
+    message: Request data reaches a database execute call; use parameterized queries.
+    metadata:
+      cwe: CWE-89
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+      cheat_sheets: ["SQL Injection Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+    pattern-sinks:
+      - pattern: $CURSOR.execute($QUERY)
+
+  - id: hive.api.api7-2023.python.ssrf
+    languages: [python]
+    mode: taint
+    severity: ERROR
+    message: Request-controlled URL reaches an outbound HTTP client; validate scheme, host, and resolved IPs.
+    metadata:
+      cwe: CWE-918
+      owasp: [A01:2025, API7:2023]
+      asvs: ["5.0.0 V2 - Validation & Business Logic", "5.0.0 V4 - API & Web Service"]
+      cheat_sheets: ["Server Side Request Forgery Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: request.args.get(...)
+      - pattern: request.form.get(...)
+    pattern-sinks:
+      - pattern: requests.get($URL, ...)
+      - pattern: requests.post($URL, ...)
+      - pattern: urllib.request.urlopen($URL, ...)
+      - pattern: httpx.get($URL, ...)
+
+  - id: hive.api.api2-2023.python.unverified-jwt
+    languages: [python]
+    severity: ERROR
+    message: JWT signature verification is disabled; reject unverified tokens for authentication and authorization.
+    metadata:
+      cwe: CWE-347
+      owasp: [A07:2025, API2:2023]
+      asvs: ["5.0.0 V6 - Authentication", "5.0.0 V9 - Self-contained Tokens"]
+    pattern: 'jwt.decode($TOKEN, ..., options={..., "verify_signature": False, ...}, ...)'
+
+  - id: hive.web.a04-2025.python.weak-hash
+    languages: [python]
+    severity: WARNING
+    message: MD5 or SHA-1 is unsuitable for password or security-sensitive hashing; use a purpose-built password hash or modern cryptographic primitive.
+    metadata:
+      cwe: CWE-328
+      owasp: [A04:2025]
+      asvs: ["5.0.0 V11 - Cryptography"]
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+      - pattern: hashlib.new("md5", ...)
+      - pattern: hashlib.new("sha1", ...)
+
+  - id: hive.web.a02-2025.python.tls-verification-disabled
+    languages: [python]
+    severity: ERROR
+    message: TLS certificate verification is disabled, allowing interception of outbound connections.
+    metadata:
+      cwe: CWE-295
+      owasp: [A02:2025, API8:2023]
+      asvs: ["5.0.0 V12 - Secure Communication"]
+    pattern: requests.$METHOD(..., verify=False, ...)
+
+  - id: hive.web.a08-2025.python.pickle-loads
+    languages: [python]
+    severity: WARNING
+    message: Deserializing untrusted data with pickle may execute code.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: pickle.loads(...)
+
+  - id: hive.web.a08-2025.python.yaml-load
+    languages: [python]
+    severity: WARNING
+    message: yaml.load can construct unsafe Python objects; use a safe loader for untrusted input.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: yaml.load($DATA)
+
+  - id: hive.web.a09-2025.python.log-credential
+    languages: [python]
+    severity: WARNING
+    message: Authentication material is written to a log; redact secrets and credentials.
+    metadata:
+      cwe: CWE-532
+      owasp: [A09:2025]
+      asvs: ["5.0.0 V16 - Security Logging & Error Handling"]
+    pattern-either:
+      - pattern: $LOGGER.$METHOD(..., password=$VALUE, ...)
+      - pattern: $LOGGER.$METHOD(..., token=$VALUE, ...)
+      - pattern: $LOGGER.$METHOD(..., authorization=$VALUE, ...)
+
+  - id: hive.web.a05-2025.jvm.command-execution
+    languages: [java, kotlin, scala]
+    severity: WARNING
+    message: Runtime.exec launches an operating-system command; verify all arguments are trusted.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern: Runtime.getRuntime().exec(...)
+
+  - id: hive.web.a08-2025.jvm.native-deserialization
+    languages: [java, kotlin, scala]
+    severity: WARNING
+    message: ObjectInputStream.readObject can instantiate attacker-controlled object graphs.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: $STREAM.readObject()
+
+  - id: hive.api.api7-2023.java.ssrf
+    languages: [java]
+    mode: taint
+    severity: ERROR
+    message: Request-controlled URL reaches URL.openConnection; validate scheme, host, and resolved IPs.
+    metadata:
+      cwe: CWE-918
+      owasp: [A01:2025, API7:2023]
+      asvs: ["5.0.0 V2 - Validation & Business Logic", "5.0.0 V4 - API & Web Service"]
+      cheat_sheets: ["Server Side Request Forgery Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: $REQUEST.getParameter(...)
+    pattern-sinks:
+      - pattern: new URL($URL).openConnection()
+      - pattern: new URL($URL).openStream()
+
+  - id: hive.web.a05-2025.csharp.process-start
+    languages: [csharp]
+    severity: WARNING
+    message: Process.Start launches an operating-system command; verify all arguments are trusted.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern: System.Diagnostics.Process.Start(...)
+
+  - id: hive.web.a08-2025.csharp.binaryformatter
+    languages: [csharp]
+    severity: ERROR
+    message: BinaryFormatter deserialization can execute attacker-controlled code.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: new BinaryFormatter().Deserialize(...)
+
+  - id: hive.api.api7-2023.go.ssrf
+    languages: [go]
+    mode: taint
+    severity: ERROR
+    message: Request-controlled URL reaches an outbound HTTP client; validate scheme, host, and resolved IPs.
+    metadata:
+      cwe: CWE-918
+      owasp: [A01:2025, API7:2023]
+      asvs: ["5.0.0 V2 - Validation & Business Logic", "5.0.0 V4 - API & Web Service"]
+      cheat_sheets: ["Server Side Request Forgery Prevention Cheat Sheet"]
+    pattern-sources:
+      - pattern: $REQ.URL.Query().Get(...)
+    pattern-sinks:
+      - pattern: http.Get($URL)
+      - pattern: http.NewRequest($METHOD, $URL, ...)
+
+  - id: hive.web.a05-2025.go.command-execution
+    languages: [go]
+    mode: taint
+    severity: WARNING
+    message: Request data reaches exec.Command; validate arguments and avoid shell interpretation.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-sources:
+      - pattern: $REQ.URL.Query().Get(...)
+    pattern-sinks:
+      - pattern: exec.Command($CMD, ...)
+
+  - id: hive.web.a05-2025.php.eval
+    languages: [php]
+    severity: ERROR
+    message: Dynamic evaluation of a string can execute attacker-controlled code.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern: eval($CODE)
+
+  - id: hive.web.a08-2025.php.unserialize
+    languages: [php]
+    severity: WARNING
+    message: unserialize on untrusted data can instantiate attacker-controlled objects.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: unserialize($DATA, ...)
+
+  - id: hive.web.a05-2025.php.command-execution
+    languages: [php]
+    severity: WARNING
+    message: Shell command execution API; verify arguments are not attacker-controlled.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-either:
+      - pattern: shell_exec($CMD)
+      - pattern: system($CMD, ...)
+      - pattern: passthru($CMD, ...)
+
+  - id: hive.web.a05-2025.ruby.eval
+    languages: [ruby]
+    severity: ERROR
+    message: Dynamic evaluation can execute attacker-controlled Ruby code.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-either:
+      - pattern: eval($CODE)
+      - pattern: instance_eval($CODE)
+
+  - id: hive.web.a08-2025.ruby.marshal-load
+    languages: [ruby]
+    severity: WARNING
+    message: Marshal.load on untrusted data can instantiate attacker-controlled objects.
+    metadata:
+      cwe: CWE-502
+      owasp: [A08:2025]
+      asvs: ["5.0.0 V5 - File Handling", "5.0.0 V15 - Secure Coding"]
+    pattern: Marshal.load($DATA)
+
+  - id: hive.web.a05-2025.rust.command-execution
+    languages: [rust]
+    severity: WARNING
+    message: Process command construction; validate executable and arguments against untrusted input.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-either:
+      - pattern: std::process::Command::new($CMD)
+      - pattern: Command::new($CMD)
+
+  - id: hive.web.a05-2025.swift.process-execution
+    languages: [swift]
+    severity: WARNING
+    message: Process.run launches an operating-system command; validate its executable and arguments.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern: $PROCESS.run()
+
+  - id: hive.web.a05-2025.dart.process-execution
+    languages: [dart]
+    severity: WARNING
+    message: Process.run or Process.start launches an operating-system command; validate its arguments.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern-either:
+      - pattern: Process.run($CMD, ...)
+      - pattern: Process.start($CMD, ...)
+
+  - id: hive.web.a05-2025.c.command-execution
+    languages: [c]
+    severity: WARNING
+    message: Shell command execution API; verify input is not attacker-controlled.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+    pattern-either:
+      - pattern: system($CMD)
+      - pattern: popen($CMD, ...)
+
+  - id: hive.web.a05-2025.cpp.command-execution
+    languages: [cpp]
+    severity: WARNING
+    message: Shell command execution API; verify input is not attacker-controlled.
+    metadata:
+      cwe: CWE-78
+      owasp: [A05:2025]
+    pattern-either:
+      - pattern: std::system($CMD)
+      - pattern: std::popen($CMD, ...)
+
+  - id: hive.security.c.unsafe-buffer-api
+    languages: [c]
+    severity: WARNING
+    message: Unbounded input or copy API can overflow a fixed-size buffer.
+    metadata:
+      cwe: CWE-120
+    pattern-either:
+      - pattern: gets($BUFFER)
+      - pattern: strcpy($DST, $SRC)
+
+  - id: hive.security.cpp.unsafe-buffer-api
+    languages: [cpp]
+    severity: WARNING
+    message: Unbounded input or copy API can overflow a fixed-size buffer.
+    metadata:
+      cwe: CWE-120
+    pattern-either:
+      - pattern: gets($BUFFER)
+      - pattern: strcpy($DST, $SRC)
+
+  - id: hive.web.a02-2025.terraform.public-ingress
+    languages: [terraform]
+    severity: WARNING
+    message: Public ingress CIDR exposes a network resource; verify the port and intended audience.
+    metadata:
+      cwe: CWE-284
+      owasp: [A02:2025, API8:2023]
+    pattern: cidr_blocks = ["0.0.0.0/0"]
+
+  - id: hive.web.a02-2025.json.privileged-container
+    languages: [json]
+    severity: WARNING
+    message: Privileged container setting grants broad host capabilities.
+    metadata:
+      cwe: CWE-250
+      owasp: [A02:2025, API8:2023]
+    pattern: |
+      "privileged": true
+
+  - id: hive.web.a05-2025.bash.shell-eval
+    languages: [bash]
+    severity: ERROR
+    message: Shell eval interprets a string as code; verify it cannot contain untrusted input.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+      asvs: ["5.0.0 V1 - Encoding & Sanitization"]
+    pattern: eval $CMD
+
+  - id: hive.web.a05-2025.generic.dynamic-evaluation
+    languages: [generic]
+    severity: INFO
+    message: Unrecognized-language file contains a textual dynamic-evaluation pattern; review in context.
+    metadata:
+      cwe: CWE-95
+      owasp: [A05:2025]
+    paths:
+      exclude:
+        - "**/*.md"
+        - "**/*.mdx"
+        - "**/*.rst"
+        - "**/*.txt"
+    pattern-regex: '\b(eval|exec)\s*\('
