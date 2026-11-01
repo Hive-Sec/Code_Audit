@@ -1,4 +1,4 @@
-# HIVE skills — hive-review, hive-vuln-*, hive-control-* and hive-lang-*
+# HIVE skills — hive-review, hive-control-security-pipeline, hive-vuln-*, hive-control-* and hive-lang-*
 
 `hive-review` (KAN-59) is the method skill: it runs first on every analysis
 job, maps the attack surface (entry points, trust boundaries, sinks),
@@ -37,10 +37,21 @@ never the wording.
 | `hive-vuln-business-logic` | CWE-840 | A06 Insecure Design | V2 Validation & Business Logic |
 | `hive-vuln-backdoors` | CWE-506, CWE-912 | A08 Software or Data Integrity Failures | V15 Secure Coding |
 
+## hive-control-security-pipeline
+
+`hive-control-security-pipeline` reviews each target repository's own CI and
+security automation, adapting to the workflows, languages, package managers,
+and IaC actually present. It reads pipeline definitions but never executes
+the customer's scripts. It distinguishes HIVE's real scanner capabilities
+(gitleaks, local Semgrep rules, Trivy, OSV-Scanner) from external tools and
+from controls that the HIVE job does not provide (such as history-range
+Gitleaks, `pip-audit`, or Hadolint). It is selected for every review and
+records coverage with `coverage_record`.
+
 ## hive-control-* (KAN-60)
 
-Same format as `hive-vuln-*`, for an authentication/authorization/input
-control instead of a single vulnerability class. `hive-control-authorization`
+Same format as `hive-vuln-*`, for an authentication/authorization/input or
+pipeline control instead of a single vulnerability class. `hive-control-authorization`
 doubles as the review lens for HIVE's own `tenant_id` + RLS code (§7), the
 same way `hive-vuln-business-logic` doubles for credit/job-state code.
 
@@ -49,6 +60,7 @@ same way `hive-vuln-business-logic` doubles for credit/job-state code.
 | `hive-control-authentication` | CWE-287, CWE-640, CWE-384 | A07 Authentication Failures | V6 Authentication, V7 Session Management |
 | `hive-control-authorization` | CWE-862, CWE-863, CWE-639 | A01 Broken Access Control | V8 Authorization |
 | `hive-control-input-validation` | CWE-20, CWE-179 | A05 Injection | V2 Validation & Business Logic, V1 Encoding & Sanitization |
+| `hive-control-security-pipeline` | CWE-693, CWE-829, CWE-1104, CWE-732 | OWASP CI/CD Security Risks 2023 | — |
 
 ## hive-lang-* (KAN-61)
 

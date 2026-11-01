@@ -282,6 +282,12 @@ describe("scan_run e scan_results", () => {
     );
   });
 
+  test("scan_run accepts Semgrep with a fixed profile", async () => {
+    const { h } = setup();
+    await h.scanRun({ tool: "semgrep", profile: "default" });
+    expect(calls).toContain("run:semgrep:default");
+  });
+
   test("scan_run has a run limit", async () => {
     const { h } = setup();
     for (let i = 0; i < 6; i++)

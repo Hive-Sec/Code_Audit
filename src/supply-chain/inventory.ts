@@ -6,6 +6,8 @@ export interface LicensePolicy {
   allowed: string[];
   /** Licenças proibidas, com motivo: dão uma mensagem mais clara que "não aprovada". */
   denied: { id: string; reason: string }[];
+  /** Aprovações jurídicas restritas a um componente, versão e licença exatos. */
+  component_approvals?: { name: string; version: string; license: string }[];
 }
 
 export type ComponentKind = "npm" | "scanner" | "runtime" | "rules" | "skill";
@@ -169,21 +171,26 @@ function problemsFor(
   license: string | null,
   rulesLicense: string | null,
   policy: LicensePolicy,
+  approvedComponentLicense = false,
 ): string[] {
   const allowed = new Set(policy.allowed);
   const problems: string[] = [];
-  const check = (label: string, expr: string | null) => {
+  const check = (
+    label: string,
+    expr: string | null,
+    componentApproved = false,
+  ) => {
     if (expr === null) return;
     const tokens = expr.split(/[\s()]+/);
     for (const d of policy.denied) {
       if (tokens.includes(d.id))
         problems.push(`${label} ${d.id} denied: ${d.reason}`);
     }
-    if (!isApproved(expr, allowed))
+    if (!componentApproved && !isApproved(expr, allowed))
       problems.push(`${label} "${expr}" not approved`);
   };
   if (license === null) problems.push("license not found");
-  else check("license", license);
+  else check("license", license, approvedComponentLicense);
   check("rules license", rulesLicense);
   return [...new Set(problems)];
 }
@@ -242,7 +249,18 @@ export function buildInventory(opts: BuildOptions): InventoryRow[] {
   }
 
   for (const c of opts.thirdParty) {
-    const problems = problemsFor(c.license, c.rules_license, opts.policy);
+    const approvedComponentLicense = opts.policy.component_approvals?.some(
+      (approval) =>
+        approval.name === c.name &&
+        approval.version === c.version &&
+        approval.license === c.license,
+    );
+    const problems = problemsFor(
+      c.license,
+      c.rules_license,
+      opts.policy,
+      approvedComponentLicense,
+    );
     if (!c.approved) problems.push("not approved");
     if (c.kind === "skill" && !/^[0-9a-f]{40}$/.test(c.commit ?? "")) {
       problems.push("third-party skill must be pinned by commit");

@@ -6,7 +6,10 @@ import {
 } from "../../src/normalizer/normalize";
 import type { GitleaksFinding } from "../../src/scanners/gitleaks";
 import type { OsvFinding } from "../../src/scanners/osv";
+import type { SemgrepFinding } from "../../src/scanners/semgrep";
 import type { TrivyFinding } from "../../src/scanners/trivy";
+
+const GH = "ghp_R2d9Xk3LmQ7vB5nT8yWc1ZaF4hJ6sPeU0gOi";
 
 const gl: GitleaksFinding = {
   scanner: "gitleaks",
@@ -132,6 +135,26 @@ describe("normalize (T-02)", () => {
       );
       expect(f.fingerprint).toMatch(/^[0-9a-f]{64}$/);
     }
+  });
+
+  test("Semgrep findings keep CWE, fingerprint by rule/location and mask evidence", () => {
+    const finding: SemgrepFinding = {
+      scanner: "semgrep",
+      ruleId: "hive.javascript.eval",
+      title: "Untrusted request data reaches eval.",
+      severity: "high",
+      file: "src/handler.ts",
+      startLine: 8,
+      endLine: 8,
+      evidence: `eval(${GH})`,
+      cwe: "CWE-95",
+    };
+    const normalized = normalize({ semgrep: [finding] }).findings[0];
+    expect(normalized?.source).toBe("semgrep");
+    expect(normalized?.rule_id).toBe("hive.javascript.eval");
+    expect(normalized?.cwe).toBe("CWE-95");
+    expect(normalized?.evidence).not.toContain(GH);
+    expect(normalized?.fingerprint).toMatch(/^[0-9a-f]{64}$/);
   });
 
   test("a secret enters as high and the evidence does not carry the value (RN-27)", () => {

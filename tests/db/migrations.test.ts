@@ -123,12 +123,18 @@ real("migrations against Postgres", () => {
     await fails(insert());
   });
 
+  test("findings accepts Semgrep as a scanner source", async () => {
+    const { tenant, repo, job } = await seed();
+    await db`insert into findings (id, tenant_id, job_id, repository_id, fingerprint, source, title, severity, confidence)
+      values (${uuid()}, ${tenant}, ${job}, ${repo}, ${uuid()}, 'semgrep', 'tainted eval', 'high', 'medium')`;
+  });
+
   test("findings rejects an unknown source and an unknown confidence", async () => {
     const { tenant, repo, job } = await seed();
     const bad = (source: string, confidence: string) =>
       db`insert into findings (id, tenant_id, job_id, repository_id, fingerprint, source, title, severity, confidence)
          values (${uuid()}, ${tenant}, ${job}, ${repo}, ${uuid()}, ${source}, 't', 'high', ${confidence})`;
-    await fails(bad("semgrep", "high"));
+    await fails(bad("unknown", "high"));
     await fails(bad("agent", "certain"));
   });
 

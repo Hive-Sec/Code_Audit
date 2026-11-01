@@ -10,6 +10,13 @@
     "CC0-1.0",
     "BlueOak-1.0.0"
   ],
+  "component_approvals": [
+    {
+      "name": "semgrep",
+      "version": "1.183.0",
+      "license": "LGPL-2.1-or-later"
+    }
+  ],
   "denied": [
     {
       "id": "Semgrep-Rules-License-1.0",

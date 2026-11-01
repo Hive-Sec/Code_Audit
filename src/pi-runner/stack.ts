@@ -6,9 +6,9 @@
  * nessa decisão além do nome dos arquivos de manifesto — ler o conteúdo
  * deles não participa desta escolha.
  *
- * `hive-review` (método), cada `hive-control-*` e cada `hive-vuln-*` entram
- * sempre — são a camada de controle técnico e de vulnerabilidade, não
- * dependem de linguagem (skills/README.md, KAN-59/60). A skill de
+ * `hive-review` (método), cada `hive-control-*` (incluindo o controle de
+ * pipeline) e cada `hive-vuln-*` entram sempre — são camadas de controle
+ * técnico e vulnerabilidade, não dependem de linguagem (skills/README.md). A skill de
  * linguagem (`hive-lang-*`) entra só se a stack foi detectada e está na
  * lista coberta na F1 (D-06: só JavaScript/TypeScript e Python).
  *
@@ -34,6 +34,7 @@ const METHOD_SKILL = "hive-review";
 
 /** Camada de controle técnico (skills/README.md, KAN-60). Lista fechada. */
 const CONTROL_SKILLS = [
+  "hive-control-security-pipeline",
   "hive-control-authentication",
   "hive-control-authorization",
   "hive-control-input-validation",

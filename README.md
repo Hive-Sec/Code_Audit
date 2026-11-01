@@ -2,7 +2,7 @@
 
 Auditoria de segurança de código-fonte com IA e correção automatizada via Pull Request.
 
-O produto entrega análise de segurança de repositórios GitHub, com varredura determinística (gitleaks, Trivy, OSV-Scanner), triagem e análise por IA nos pontos críticos, e correção entregue em branches de segurança por meio de pull requests.
+O produto entrega análise de segurança de repositórios GitHub, com varredura determinística (gitleaks, Semgrep com regras próprias da HIVE, Trivy, OSV-Scanner), triagem e análise por IA nos pontos críticos, e correção entregue em branches de segurança por meio de pull requests.
 
 ## Arquitetura
 
@@ -23,7 +23,7 @@ O agente não tem shell, rede nem escrita no repositório do cliente: só ferram
 
 - **SaaS**: NestJS em Bun LTS
 - **Motor de revisão**: Pi upstream (versão fixada) + extensão própria + skills de auditoria
-- **Scanners**: gitleaks, Trivy e OSV-Scanner (bases offline)
+- **Scanners**: gitleaks, Semgrep com regras locais da HIVE, Trivy e OSV-Scanner (bases offline)
 - **Banco**: Postgres com row-level security por tenant
 - **CI**: GitHub Actions + Bun
 

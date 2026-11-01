@@ -2,11 +2,18 @@ import { createHash, randomUUID } from "node:crypto";
 import type { GitleaksFinding } from "../scanners/gitleaks";
 import { maskEvidence } from "../scanners/mask";
 import type { OsvFinding } from "../scanners/osv";
+import type { SemgrepFinding } from "../scanners/semgrep";
 import type { TrivyFinding } from "../scanners/trivy";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Confidence = "high" | "medium" | "low";
-export type Source = "gitleaks" | "trivy" | "osv" | "agent" | "injection";
+export type Source =
+  | "gitleaks"
+  | "trivy"
+  | "osv"
+  | "semgrep"
+  | "agent"
+  | "injection";
 
 /** Finding interno, seção 9.3 da spec. */
 export interface Finding {
@@ -59,6 +66,7 @@ export interface NormalizerInput {
   gitleaks?: GitleaksFinding[];
   trivy?: TrivyFinding[];
   osv?: OsvFinding[];
+  semgrep?: SemgrepFinding[];
   agent?: AgentRecord[];
   injections?: InjectionRecord[];
 }
@@ -217,6 +225,27 @@ function fromTrivyOther(
   };
 }
 
+export function fromSemgrep(f: SemgrepFinding): Omit<Finding, "id"> {
+  const evidence = maskEvidence(f.evidence);
+  return {
+    fingerprint: fingerprint("semgrep", f.ruleId, f.file, f.startLine),
+    source: "semgrep",
+    rule_id: f.ruleId,
+    title: f.title,
+    severity: f.severity,
+    cvss: null,
+    file: f.file,
+    line_start: f.startLine,
+    line_end: f.endLine,
+    evidence,
+    impact: "Static analysis detected a potentially unsafe code pattern.",
+    fix_text: "",
+    confidence: "medium",
+    patch_id: null,
+    ...(f.cwe ? { cwe: f.cwe } : {}),
+  };
+}
+
 export function fromAgent(r: AgentRecord): Omit<Finding, "id"> {
   // Segunda barreira do mascaramento (RN-33): o worker já mascara o trecho antes
   // de gravar, mas o normalizador não confia nisso — o valor não passa daqui.
@@ -338,6 +367,7 @@ export function normalize(
       )
       .map(fromTrivyOther)
       .filter((d): d is Draft => d !== null),
+    ...(input.semgrep ?? []).map(fromSemgrep),
     ...(input.agent ?? []).map(fromAgent),
     ...(input.injections ?? []).map(fromInjection),
   ];

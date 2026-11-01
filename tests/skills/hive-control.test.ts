@@ -8,6 +8,7 @@ const dirs = readdirSync("skills", { withFileTypes: true })
 const read = (id: string) => readFileSync(`skills/${id}/SKILL.md`, "utf8");
 
 const EXPECTED = [
+  "hive-control-security-pipeline",
   "hive-control-authentication",
   "hive-control-authorization",
   "hive-control-input-validation",
@@ -26,8 +27,12 @@ describe("hive-control-* skills (spec §9.7, D-22, KAN-60)", () => {
       expect(md).toMatch(/\ndescription: .{30,}/);
       expect(md).toMatch(/## Sources\n/);
       expect(md).toMatch(/CWE-\d+/);
-      expect(md).toMatch(/Top\s+10:2025/);
-      expect(md).toMatch(/ASVS\s+5\.0\.0/);
+      if (id === "hive-control-security-pipeline") {
+        expect(md).toContain("OWASP Top 10 CI/CD Security Risks (2023)");
+      } else {
+        expect(md).toMatch(/Top\s+10:2025/);
+        expect(md).toMatch(/ASVS\s+5\.0\.0/);
+      }
     }
   });
 
