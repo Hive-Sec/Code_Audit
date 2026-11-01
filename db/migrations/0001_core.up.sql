@@ -55,7 +55,7 @@ create table jobs (
   failure_code     text,
   prompt_version   text,
   catalog_version  text,
-  tool_versions    jsonb,                        -- gitleaks, trivy, osv e bases
+  tool_versions    jsonb,                        -- gitleaks, trivy, osv, semgrep e bases
   model_ids        jsonb,
   created_by       uuid references users(id),
   created_at       timestamptz not null default now(),

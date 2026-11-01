@@ -47,6 +47,7 @@ describe("selectSkills", () => {
   test("every hive-control-* and hive-vuln-* skill is always included, even with no stack detected", () => {
     const selection = selectSkills([]);
     for (const name of [
+      "hive-control-security-pipeline",
       "hive-control-authentication",
       "hive-control-authorization",
       "hive-control-input-validation",

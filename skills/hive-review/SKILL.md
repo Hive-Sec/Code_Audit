@@ -17,7 +17,7 @@ of implicit.
 
 ## 1. Context
 
-The scanners stage (gitleaks/Trivy/OSV) and the stack detection that selected
+The scanners stage (gitleaks/Semgrep/Trivy/OSV-Scanner) and the stack detection that selected
 which skills to attach already ran before this skill starts. Use `read`,
 `grep`, `find`, `ls` to confirm that context against the actual tree — not to
 redo stack detection, but to find where the stack's own conventions put entry

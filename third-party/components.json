@@ -31,6 +31,16 @@
       "checked_at": "2026-10-18"
     },
     {
+      "name": "semgrep",
+      "version": "1.183.0",
+      "kind": "scanner",
+      "license": "LGPL-2.1-or-later",
+      "rules_license": null,
+      "origin": "https://pypi.org/project/semgrep/1.183.0/",
+      "approved": true,
+      "checked_at": "2026-11-01"
+    },
+    {
       "name": "bun",
       "version": "latest-stable",
       "kind": "runtime",

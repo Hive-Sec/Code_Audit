@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 
-export const SCANNERS = ["gitleaks", "trivy", "osv"] as const;
+export const SCANNERS = ["gitleaks", "trivy", "osv", "semgrep"] as const;
 export const PROFILES = ["default", "quick"] as const;
 export const STAGES = ["triage", "analysis", "fix"] as const;
 export const NOTE_CODES = [

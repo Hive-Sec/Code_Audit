@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GITLEAKS_VERSION } from "../../src/scanners/gitleaks";
 import { OSV_VERSION } from "../../src/scanners/osv";
+import { SEMGREP_VERSION } from "../../src/scanners/semgrep";
 import { TRIVY_VERSION } from "../../src/scanners/trivy";
 import {
   type LicensePolicy,
@@ -58,6 +59,8 @@ describe("isApproved", () => {
     ["(MIT OR GPL-3.0)", true],
     ["MIT AND Apache-2.0", true],
     ["MIT AND GPL-3.0", false],
+    ["LGPL-2.1-or-later", false],
+    ["Semgrep-Rules-License-1.0", false],
     ["GPL-3.0", false],
     ["GPL-2.0 WITH Classpath-exception-2.0", false],
     ["SEE LICENSE IN LICENSE.txt", false],
@@ -252,6 +255,43 @@ describe("repository manifests", () => {
     expect(v("gitleaks")).toBe(GITLEAKS_VERSION);
     expect(v("trivy")).toBe(TRIVY_VERSION);
     expect(v("osv-scanner")).toBe(OSV_VERSION);
+    expect(v("semgrep")).toBe(SEMGREP_VERSION);
+  });
+
+  test("Semgrep approval is limited to the engine, not its rules or other components", () => {
+    const rows = buildInventory({
+      root: process.cwd(),
+      lockText: require("node:fs").readFileSync("bun.lock", "utf8"),
+      thirdParty: [
+        {
+          name: "semgrep",
+          version: "1.183.0",
+          kind: "scanner",
+          license: "LGPL-2.1-or-later",
+          rules_license: "Semgrep-Rules-License-1.0",
+          origin: "https://pypi.org/project/semgrep/1.183.0/",
+          approved: true,
+          checked_at: "2026-11-01",
+        },
+        {
+          name: "other-lgpl-tool",
+          version: "1.183.0",
+          kind: "scanner",
+          license: "LGPL-2.1-or-later",
+          rules_license: null,
+          origin: "local test fixture",
+          approved: true,
+          checked_at: "2026-11-01",
+        },
+      ],
+      policy,
+    });
+    const semgrep = rows.find((row) => row.component === "semgrep");
+    const other = rows.find((row) => row.component === "other-lgpl-tool");
+    expect(semgrep?.approved).toBe(false);
+    expect(semgrep?.problems.join(" ")).toContain("Semgrep Rules License");
+    expect(other?.approved).toBe(false);
+    expect(other?.problems.join(" ")).toContain("not approved");
   });
 
   test("the real inventory of the repository passes the policy", () => {
@@ -268,6 +308,7 @@ describe("repository manifests", () => {
       "gitleaks",
       "trivy",
       "osv-scanner",
+      "semgrep",
     ]) {
       expect(names).toContain(must);
     }
