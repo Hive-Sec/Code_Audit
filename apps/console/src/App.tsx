@@ -1,6 +1,7 @@
 import { useState } from "react";
 import FindingsScreen from "./screens/FindingsScreen";
 import JobExecutionScreen from "./screens/JobExecutionScreen";
+import JobHistoryScreen from "./screens/JobHistoryScreen";
 import ReportScreen from "./screens/ReportScreen";
 import RepositoriesScreen from "./screens/RepositoriesScreen";
 import ScanSetupScreen from "./screens/ScanSetupScreen";
@@ -28,7 +29,13 @@ export default function App() {
   } = window.HiveUI;
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [view, setView] = useState<
-    "job" | "findings" | "setup" | "repositories" | "report" | "design"
+    | "job"
+    | "findings"
+    | "setup"
+    | "repositories"
+    | "report"
+    | "history"
+    | "design"
   >("job");
 
   function toggleTheme() {
@@ -96,6 +103,12 @@ export default function App() {
               Report (KAN-74)
             </Button>
             <Button
+              variant={view === "history" ? "primary" : "secondary"}
+              onClick={() => setView("history")}
+            >
+              Job history (KAN-81)
+            </Button>
+            <Button
               variant={view === "design" ? "primary" : "secondary"}
               onClick={() => setView("design")}
             >
@@ -118,6 +131,8 @@ export default function App() {
         <RepositoriesScreen />
       ) : view === "report" ? (
         <ReportScreen />
+      ) : view === "history" ? (
+        <JobHistoryScreen />
       ) : (
         <div
           style={{

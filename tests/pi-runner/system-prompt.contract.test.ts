@@ -37,11 +37,16 @@ describe("system prompt contract (RF-IA-09, RNF-42)", () => {
   });
 
   test("the extension and skills still type-check against the installed Pi (fails on a breaking Pi upgrade)", async () => {
-    const proc = Bun.spawn(["bunx", "tsc", "--noEmit"], {
-      cwd: root,
-      stdout: "pipe",
-      stderr: "pipe",
-    });
+    // Sem pin, Bunx resolve a última TypeScript (incluindo o compilador nativo
+    // em prévia); usa-se aqui a versão já fixada pelo console.
+    const proc = Bun.spawn(
+      ["bunx", "--package", "typescript@5.7.2", "tsc", "--noEmit"],
+      {
+        cwd: root,
+        stdout: "pipe",
+        stderr: "pipe",
+      },
+    );
     const [out, err] = await Promise.all([
       new Response(proc.stdout).text(),
       new Response(proc.stderr).text(),
