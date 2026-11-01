@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CreditsScreen from "./screens/CreditsScreen";
 import FindingsScreen from "./screens/FindingsScreen";
 import JobExecutionScreen from "./screens/JobExecutionScreen";
 import JobHistoryScreen from "./screens/JobHistoryScreen";
@@ -35,6 +36,7 @@ export default function App() {
     | "repositories"
     | "report"
     | "history"
+    | "credits"
     | "design"
   >("job");
 
@@ -109,6 +111,12 @@ export default function App() {
               Job history (KAN-81)
             </Button>
             <Button
+              variant={view === "credits" ? "primary" : "secondary"}
+              onClick={() => setView("credits")}
+            >
+              Credits (KAN-82)
+            </Button>
+            <Button
               variant={view === "design" ? "primary" : "secondary"}
               onClick={() => setView("design")}
             >
@@ -133,6 +141,8 @@ export default function App() {
         <ReportScreen />
       ) : view === "history" ? (
         <JobHistoryScreen />
+      ) : view === "credits" ? (
+        <CreditsScreen />
       ) : (
         <div
           style={{
