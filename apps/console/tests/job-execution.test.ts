@@ -21,8 +21,14 @@ interface VNode {
 
 const mockWindow: Record<string, unknown> = {
   React: {
-    createElement: (type: unknown, props: unknown, ...children: unknown[]): VNode => {
-      const p = (props ? { ...(props as Record<string, unknown>) } : {}) as Record<string, unknown>;
+    createElement: (
+      type: unknown,
+      props: unknown,
+      ...children: unknown[]
+    ): VNode => {
+      const p = (
+        props ? { ...(props as Record<string, unknown>) } : {}
+      ) as Record<string, unknown>;
       if (children.length > 0) {
         p.children = children.length === 1 ? children[0] : children;
       }
@@ -86,7 +92,13 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
       );
       expect(stagesWithActions.length).toBeGreaterThanOrEqual(2);
 
-      const validKinds = new Set(["scan", "read", "analysis", "fix", "command"]);
+      const validKinds = new Set([
+        "scan",
+        "read",
+        "analysis",
+        "fix",
+        "command",
+      ]);
       for (const stage of stagesWithActions) {
         for (const item of stage.items ?? []) {
           expect(validKinds.has(item.kind)).toBe(true);
@@ -126,15 +138,15 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
       expect(listItems.length).toBe(4);
 
       // Etapa 0 (done): recolhida (open: false)
-      const details0 = (listItems[0].props.children as VNode);
+      const details0 = listItems[0].props.children as VNode;
       expect(details0.props.open).toBe(false);
 
       // Etapa 1 (active): aberta por padrão (open: true)
-      const details1 = (listItems[1].props.children as VNode);
+      const details1 = listItems[1].props.children as VNode;
       expect(details1.props.open).toBe(true);
 
       // Etapa 2 (gate): aberta por padrão (open: true)
-      const details2 = (listItems[2].props.children as VNode);
+      const details2 = listItems[2].props.children as VNode;
       expect(details2.props.open).toBe(true);
     });
   });

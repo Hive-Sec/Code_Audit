@@ -119,10 +119,7 @@ export default function JobExecutionScreen({
       {/* 1. Etapas do Job (JobSteps) */}
       <Card title="Etapas do Job">
         <div style={{ padding: "var(--space-2) 0" }}>
-          <JobSteps
-            label="Etapas de auditoria"
-            steps={jobStepsData}
-          />
+          <JobSteps label="Etapas de auditoria" steps={jobStepsData} />
         </div>
       </Card>
 

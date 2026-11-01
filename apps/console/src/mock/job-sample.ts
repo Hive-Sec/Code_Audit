@@ -18,7 +18,8 @@ export const sampleRunningJob: JobExecutionData = {
         {
           kind: "scan",
           title: "Clonagem rasa do repositório",
-          detail: "git clone --depth 1 https://github.com/hive-sec/code-audit (commit 22b8926)",
+          detail:
+            "git clone --depth 1 https://github.com/hive-sec/code-audit (commit 22b8926)",
           time: "20:58:33",
         },
         {
@@ -42,7 +43,8 @@ export const sampleRunningJob: JobExecutionData = {
         {
           kind: "scan",
           title: "Trivy e OSV-Scanner (bases offline)",
-          detail: "Análise de dependências em bun.lock e vulnerabilidades conhecidas",
+          detail:
+            "Análise de dependências em bun.lock e vulnerabilidades conhecidas",
           time: "20:58:45",
         },
       ],
@@ -60,7 +62,8 @@ export const sampleRunningJob: JobExecutionData = {
         {
           kind: "read",
           title: "Inspeção do fluxo de credenciais",
-          detail: "Leitura de src/scanners/gitleaks.ts e verificação de sanitização",
+          detail:
+            "Leitura de src/scanners/gitleaks.ts e verificação de sanitização",
           time: "20:59:02",
         },
         {

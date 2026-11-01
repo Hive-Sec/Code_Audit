@@ -50,7 +50,13 @@ export default function App() {
           gap: "var(--space-3)",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--space-4)",
+          }}
+        >
           <h1 className="hv-text-h1">HIVE Console</h1>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
             <Button
@@ -133,7 +139,11 @@ export default function App() {
                 label: "Scope",
                 status: "done",
                 items: [
-                  { kind: "scan", title: "Repository cloned", time: "14:02:00" },
+                  {
+                    kind: "scan",
+                    title: "Repository cloned",
+                    time: "14:02:00",
+                  },
                 ],
               },
               {
