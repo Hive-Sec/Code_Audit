@@ -123,3 +123,21 @@ export const sampleRunningJob: JobExecutionData = {
     },
   ],
 };
+
+export const sampleCompletedJob: JobExecutionData = {
+  ...sampleRunningJob,
+  job: {
+    ...sampleRunningJob.job,
+    id: "job-4a7c2e10-9d12-4c11",
+    repository: "hive-sec/code-audit",
+    branch: "main",
+    commitSha: "31c3ca2",
+    mode: "scan",
+    startedAt: "2026-10-31T14:18:00Z",
+    isLive: false,
+  },
+  stages: sampleRunningJob.stages.map((stage) => ({
+    ...stage,
+    status: "done",
+  })),
+};
