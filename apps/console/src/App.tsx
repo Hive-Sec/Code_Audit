@@ -1,6 +1,7 @@
 import { useState } from "react";
 import FindingsScreen from "./screens/FindingsScreen";
 import JobExecutionScreen from "./screens/JobExecutionScreen";
+import RepositoriesScreen from "./screens/RepositoriesScreen";
 import ScanSetupScreen from "./screens/ScanSetupScreen";
 
 // Tela de fundação do design system (KAN-65) e tela do operador (KAN-66).
@@ -25,9 +26,9 @@ export default function App() {
     maskSecret,
   } = window.HiveUI;
   const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [view, setView] = useState<"job" | "findings" | "setup" | "design">(
-    "job",
-  );
+  const [view, setView] = useState<
+    "job" | "findings" | "setup" | "repositories" | "design"
+  >("job");
 
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
@@ -82,6 +83,12 @@ export default function App() {
               Review setup (KAN-67)
             </Button>
             <Button
+              variant={view === "repositories" ? "primary" : "secondary"}
+              onClick={() => setView("repositories")}
+            >
+              Repositories (KAN-70)
+            </Button>
+            <Button
               variant={view === "design" ? "primary" : "secondary"}
               onClick={() => setView("design")}
             >
@@ -100,6 +107,8 @@ export default function App() {
         <FindingsScreen />
       ) : view === "setup" ? (
         <ScanSetupScreen />
+      ) : view === "repositories" ? (
+        <RepositoriesScreen />
       ) : (
         <div
           style={{
