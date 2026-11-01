@@ -1,0 +1,211 @@
+erDiagram
+    TENANTS ||--o{ REPOSITORIES : owns
+    TENANTS ||--o{ JOBS : scopes
+    TENANTS ||--o{ FINDINGS : scopes
+    TENANTS ||--o{ CREDIT_LEDGER : owns
+    TENANTS ||--o{ JOB_EVENTS : scopes
+    TENANTS ||--o{ AUDIT_EVENTS : owns
+    TENANTS ||--o{ USAGE_METER : scopes
+    TENANTS ||--o{ JOB_TRANSCRIPT_EVENTS : scopes
+    TENANTS ||--o{ BREAK_GLASS_REQUESTS : requests
+    REPOSITORIES ||--o{ JOBS : audited_in
+    REPOSITORIES ||--o{ FINDINGS : locates
+    JOBS ||--o{ FINDINGS : produces
+    JOBS ||--o{ JOB_EVENTS : emits
+    JOBS ||--o{ JOB_TRANSCRIPT_EVENTS : records
+    JOBS ||--o{ USAGE_METER : measures
+    JOBS o|--o{ CREDIT_LEDGER : charges
+    JOBS o|--o{ AUDIT_EVENTS : targets
+    JOBS o|--o{ FINDINGS : first_seen_job
+    USERS o|--o{ JOBS : created_by
+    BREAK_GLASS_REQUESTS ||--o{ BREAK_GLASS_APPROVALS : has
+
+    TENANTS {
+        uuid id PK
+        text name
+        text status
+        text key_ref
+        jsonb quotas
+        timestamptz created_at
+    }
+    USERS {
+        uuid id PK
+        bigint github_id UK
+        text login
+        text email
+        boolean totp_enabled
+        timestamptz created_at
+    }
+    REPOSITORIES {
+        uuid id PK
+        uuid tenant_id FK
+        bigint github_id
+        text full_name
+        text visibility
+        text default_branch
+        bigint size_kb
+        text band
+        timestamptz created_at
+    }
+    JOBS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid repository_id FK
+        text commit_sha
+        text mode
+        text status
+        jsonb scope
+        text band
+        integer attempt
+        integer max_attempts
+        bigint reserved_credits
+        bigint charged_credits
+        text claimed_by
+        timestamptz heartbeat_at
+        text failure_code
+        text prompt_version
+        text catalog_version
+        jsonb tool_versions
+        jsonb model_ids
+        uuid created_by FK
+        timestamptz created_at
+        timestamptz finished_at
+    }
+    FINDINGS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid job_id FK
+        uuid repository_id FK
+        text fingerprint
+        text source
+        text rule_id
+        text title
+        text severity
+        numeric cvss
+        text file_path
+        integer line_start
+        integer line_end
+        bytea evidence_enc
+        text impact
+        text fix_text
+        text confidence
+        text status
+        text dismiss_reason
+        uuid first_seen_job FK
+        text cwe
+        text skill_id
+        text skill_version
+        timestamptz created_at
+    }
+    CREDIT_LEDGER {
+        bigint id PK
+        uuid tenant_id FK
+        uuid job_id FK
+        text entry_type
+        bigint amount
+        text reason
+        text ref
+        uuid created_by
+        timestamptz created_at
+    }
+    JOB_EVENTS {
+        uuid tenant_id FK
+        uuid job_id PK,FK
+        integer seq PK
+        text type
+        text code
+        timestamptz created_at
+    }
+    AUDIT_EVENTS {
+        uuid tenant_id PK,FK
+        bigint seq PK
+        text actor_type
+        text actor_id
+        text action
+        text target
+        uuid job_id FK
+        jsonb params
+        jsonb result
+        timestamptz created_at
+        text prev_hash
+        text hash
+    }
+    USAGE_METER {
+        uuid id PK
+        uuid tenant_id FK
+        uuid job_id FK
+        text stage
+        text model_id
+        integer input_tokens
+        integer output_tokens
+        integer cache_tokens
+        integer duration_ms
+        integer files_read
+        integer lines_read
+        integer findings_count
+        integer prs_opened
+        integer turns
+        integer context_tokens
+        text prompt_version
+        text pi_version
+        text extension_version
+        jsonb skills
+        timestamptz created_at
+    }
+    OPERATOR_SESSIONS {
+        uuid id PK
+        uuid operator_id
+        text token_hash UK
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz revoked_at
+        text user_agent
+        inet ip
+    }
+    JOB_TRANSCRIPT_EVENTS {
+        uuid tenant_id FK
+        uuid job_id PK,FK
+        integer seq PK
+        text kind
+        text text
+        text snippet_path
+        text snippet_content
+        boolean snippet_truncated
+        timestamptz created_at
+    }
+    PLATFORM_KILL_SWITCH {
+        boolean id PK
+        boolean engaged
+        uuid engaged_by
+        timestamptz engaged_at
+        text reason
+        timestamptz updated_at
+    }
+    BREAK_GLASS_REQUESTS {
+        uuid id PK
+        uuid tenant_id FK
+        uuid requested_by
+        text reason
+        timestamptz requested_at
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    BREAK_GLASS_APPROVALS {
+        uuid request_id PK,FK
+        uuid approver_id PK
+        timestamptz approved_at
+    }
+    SKILL_BENCHMARK_RUNS {
+        uuid id PK
+        text skill_id
+        text version
+        float8 precision_score
+        float8 recall_score
+        bigint total_tokens
+        float8 cost_cents
+        timestamptz created_at
+    }
+    SCHEMA_MIGRATIONS {
+        text version PK
+        timestamptz applied_at
+    }
