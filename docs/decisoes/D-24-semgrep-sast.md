@@ -11,6 +11,7 @@ A HIVE mantém e executa apenas regras próprias, fixas no pacote. Embora o oper
 ## Consequências
 
 - `scan_run` admite `semgrep` sob o mesmo limite de runs e os mesmos perfis fixos dos scanners existentes.
+- O helper `runSemgrep` e o normalizador são testados, mas não há implementação/call site de `WorkerPort.runScanner` no código deste repositório. Este pacote amplia a cobertura de regras; não afirmar que jobs de produção já executam Semgrep até o runner conectar esse helper.
 - As regras não podem vir do repositório do cliente nem do modelo; argumentos de CLI são constantes e a configuração local é escrita fora da árvore. O wrapper usa `--x-ignore-semgrepignore-files` para impedir que um `.semgrepignore` controlado pelo cliente suprima arquivos. É uma opção interna: a versão fica fixada e cada upgrade deve provar esse comportamento com teste; se a opção desaparecer, o scan falha fechado.
 - A saída JSON é recusada se incompleta, seus caminhos são relativizados e validados, e evidências passam pelo mascarador antes de chegar ao normalizador.
 - IDs e metadados das regras incluem CWE, categorias OWASP e referências selecionadas ao ASVS 5.0.0; o pacote é autorado pela HIVE e cobre, como heurísticas, as categorias OWASP Web 2025 A01, A02, A04, A05, A07, A08, A09 e A10, além de API Security 2023 API1–API5, API7, API8 e API10. A cobertura varia por linguagem e framework.
