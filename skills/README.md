@@ -82,6 +82,10 @@ languages.
 | `hive-lang-python` | CWE-95, CWE-502, CWE-78, CWE-330, CWE-327 | A02 Security Misconfiguration, A04 Cryptographic Failures, A05 Injection | V1 Encoding & Sanitization, V5 File Handling, V11 Cryptography, V13 Configuration |
 | `hive-lang-js-ts` | CWE-94, CWE-1321, CWE-78, CWE-20, CWE-347 | A05 Injection, A01 Broken Access Control | V1 Encoding & Sanitization, V2 Validation & Business Logic, V4 API & Web Service, V9 Self-contained Tokens |
 
+## hive-fix
+
+`hive-fix` defines the method for Fix-mode remediation after a completed review: revalidate the high-confidence finding and root cause, make the narrowest complete change in the authorized copy, and leave diff/scanner verification to the worker. It complements (never replaces) the finding's `hive-vuln-*`, `hive-control-*`, or `hive-lang-*` guidance. The skill does not execute tests or publish a PR; explicit approval remains required. Runtime selection/wiring is separate from this skill document.
+
 ## Status
 
 **Draft**, ahead of T-23 quality measurement. Not yet copied into a Pi
