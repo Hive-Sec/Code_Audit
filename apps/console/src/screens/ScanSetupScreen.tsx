@@ -1,4 +1,10 @@
 import { useState } from "react";
+import {
+  ESTIMATED_GATE_RESERVATION,
+  SAMPLE_INSUFFICIENT_BALANCE,
+  SAMPLE_SUFFICIENT_BALANCE,
+  evaluateGateReservation,
+} from "../utils/gate-cost";
 import { type GateState, advanceGate } from "../utils/scan-gates";
 
 const REPOSITORIES = [
@@ -21,7 +27,6 @@ const REPOSITORIES = [
 
 const PATH_OPTIONS = ["src/", "apps/", "tests/"] as const;
 const EXCLUDED_PATHS = [".git/", "node_modules/", "dist/", "vendor/"];
-const RESERVED_CREDITS = 60;
 
 export default function ScanSetupScreen() {
   const { Alert, ApprovalGate, Button, Card, Input } = window.HiveUI;
@@ -31,6 +36,10 @@ export default function ScanSetupScreen() {
     REPOSITORIES[0].branches[0].name,
   );
   const [includedPaths, setIncludedPaths] = useState<string[]>(["src/"]);
+  const [availableCredits, setAvailableCredits] = useState(
+    SAMPLE_SUFFICIENT_BALANCE,
+  );
+  const reservation = evaluateGateReservation(availableCredits);
 
   const repository =
     REPOSITORIES.find((item) => item.id === repositoryId) ?? REPOSITORIES[0];
@@ -171,11 +180,36 @@ export default function ScanSetupScreen() {
               Read the selected commit and run the applicable offline scanners.
             </dd>
           </dl>
+          <p>
+            Estimated maximum: {ESTIMATED_GATE_RESERVATION.toString()} credits
+            (the small-band cap). The actual charge is based on measured use.
+          </p>
           <p>Nothing is queued until Gate 2 is explicitly approved.</p>
         </ApprovalGate>
       )}
 
-      {gate === "run" && (
+      {gate === "run" && !reservation.allowed && (
+        <Card title="Execution approval blocked">
+          <Alert tone="warning" title="Insufficient credits">
+            {reservation.message}
+          </Alert>
+          <p>
+            Available balance: {availableCredits.toString()} credits. Required
+            reserve: {ESTIMATED_GATE_RESERVATION.toString()} credits.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => setAvailableCredits(SAMPLE_SUFFICIENT_BALANCE)}
+          >
+            Restore sufficient demo balance
+          </Button>
+          <Button variant="ghost" onClick={() => transition("reject")}>
+            Change scope
+          </Button>
+        </Card>
+      )}
+
+      {gate === "run" && reservation.allowed && (
         <ApprovalGate
           gate="Gate 2 · Execution"
           title="Approve the read-only job and credit reservation"
@@ -196,15 +230,24 @@ export default function ScanSetupScreen() {
             </dd>
             <dt>Reserved credits</dt>
             <dd>
-              {RESERVED_CREDITS} credits (sample {repository.band}-band cap)
+              {ESTIMATED_GATE_RESERVATION.toString()} credits (sample{" "}
+              {repository.band}-band cap)
             </dd>
-            <dt>Job cost ceiling</dt>
-            <dd>{RESERVED_CREDITS} credits</dd>
+            <dt>Estimated maximum and job cost ceiling</dt>
+            <dd>{ESTIMATED_GATE_RESERVATION.toString()} credits</dd>
+            <dt>Available balance</dt>
+            <dd>{availableCredits.toString()} credits</dd>
           </dl>
           <p>
             Approval is a deliberate button click; this gate never advances on a
             timer.
           </p>
+          <Button
+            variant="ghost"
+            onClick={() => setAvailableCredits(SAMPLE_INSUFFICIENT_BALANCE)}
+          >
+            Show insufficient-balance example
+          </Button>
         </ApprovalGate>
       )}
 
