@@ -64,7 +64,7 @@ export interface SemgrepFinding {
 
 export class SemgrepError extends Error {}
 
-/** Argumentos fechados: regras locais, métricas desativadas e sem YAML de regras do cliente. */
+/** Argumentos fechados; a opção interna de ignore depende da versão exata fixada. */
 export function semgrepArgs(
   root: string,
   rulesPath: string,
@@ -80,6 +80,7 @@ export function semgrepArgs(
     "--metrics",
     "off",
     "--no-git-ignore",
+    "--x-ignore-semgrepignore-files",
     "--jobs",
     "1",
     root,

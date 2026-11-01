@@ -11,7 +11,7 @@ A HIVE mantém e executa apenas regras próprias, fixas no pacote. Não usar reg
 ## Consequências
 
 - `scan_run` admite `semgrep` sob o mesmo limite de runs e os mesmos perfis fixos dos scanners existentes.
-- As regras não podem vir do repositório do cliente nem do modelo; argumentos de CLI são constantes e a configuração local é escrita fora da árvore. O Semgrep ainda pode usar `.semgrepignore` para filtrar caminhos; a skill de pipeline deve verificar esse arquivo antes de declarar cobertura.
+- As regras não podem vir do repositório do cliente nem do modelo; argumentos de CLI são constantes e a configuração local é escrita fora da árvore. O wrapper usa `--x-ignore-semgrepignore-files` para impedir que um `.semgrepignore` controlado pelo cliente suprima arquivos. É uma opção interna: a versão fica fixada e cada upgrade deve provar esse comportamento com teste; se a opção desaparecer, o scan falha fechado.
 - A saída JSON é recusada se incompleta, seus caminhos são relativizados e validados, e evidências passam pelo mascarador antes de chegar ao normalizador.
 - A lista de regras iniciais cobre taint de request → `eval` em JavaScript/TypeScript e Python, além de desserialização Python com `pickle.loads`; achados incluem CWE quando definido.
 - Aprovar `LGPL-2.1-or-later` somente para o componente `semgrep` versão `1.183.0`; a policy não libera LGPL em geral. Manter a Semgrep Rules License na lista de licenças proibidas. O aceite desta decisão não aprova regras de terceiros.

@@ -87,6 +87,7 @@ describe("semgrepArgs", () => {
       "--metrics",
       "off",
       "--no-git-ignore",
+      "--x-ignore-semgrepignore-files",
       "--jobs",
       "1",
       "/tree",
@@ -167,6 +168,7 @@ describe.skipIf(!Bun.which(SEMGREP_BIN))(
         join(tree, "src/handler.py"),
         "def handler(request):\n    value = request.args.get('name')\n    eval(value)\n    return pickle.loads(value)\n",
       );
+      writeFileSync(join(tree, ".semgrepignore"), "*\n");
       const findings = await runSemgrep(tree, rt());
       expect(
         findings.some((f) => f.file === "src/handler.ts" && f.cwe === "CWE-95"),

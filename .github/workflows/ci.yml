@@ -55,7 +55,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Semgrep 1.183.0 (pinned wheel, no source builds)
+      - name: Install Semgrep 1.183.0 (version pinned; wheels only)
         run: python -m pip install --only-binary=:all: semgrep==1.183.0
 
       - name: SBOM and license inventory (fails on a non-approved license)
