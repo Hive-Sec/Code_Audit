@@ -182,33 +182,6 @@ export interface Database {
     created_by: string | null;
     created_at: Generated<Date>;
   };
-  retention_receipts: {
-    /** bigserial: o driver devolve como string */
-    id: Generated<string>;
-    tenant_id: string;
-    job_id: string;
-    runtime_id: string;
-    purpose: string;
-    outcome: string;
-    receipt_sha256: string | null;
-    failure_code: string | null;
-    purged_count: number;
-    purged_at: Date | null;
-    verified: boolean;
-    created_at: Generated<Date>;
-  };
-  job_deletion_requests: {
-    job_id: string;
-    tenant_id: string;
-    requested_by: string;
-    actor_type: string;
-    reason: string | null;
-    status: string;
-    requested_at: Generated<Date>;
-    data_purged_at: Date;
-    confirmed_at: Date | null;
-    receipt_id: string | null;
-  };
   skill_benchmark_runs: {
     id: Generated<string>;
     skill_id: string;
