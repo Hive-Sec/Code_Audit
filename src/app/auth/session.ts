@@ -104,6 +104,45 @@ export function buildCsrfCookie(
   return attrs.join("; ");
 }
 
+/** Logout: apaga o cookie de CSRF junto com o da sessão. */
+export function buildExpiredCsrfCookie(
+  opts: { secure?: boolean } = {},
+): string {
+  return `${buildCsrfCookie("", opts)}; Max-Age=0`;
+}
+
+/**
+ * Lê o cabeçalho `Cookie` sem dependência nova (KAN-75). Só aceita nomes de
+ * cookie válidos (RFC 6265 token) e, se o nome se repetir, fica a primeira
+ * ocorrência — a mais específica no envio do navegador. Valores com `%` são
+ * decodificados quando possível; inválidos ficam como vieram.
+ */
+export function parseCookieHeader(
+  header: string | undefined,
+): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!header) return out;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq <= 0) continue;
+    const name = part.slice(0, eq).trim();
+    if (!/^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/.test(name) || out.has(name)) continue;
+    let value = part.slice(eq + 1).trim();
+    if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1);
+    }
+    if (value.includes("%")) {
+      try {
+        value = decodeURIComponent(value);
+      } catch {
+        // mantém o valor bruto: um token nosso nunca tem `%`
+      }
+    }
+    out.set(name, value);
+  }
+  return out;
+}
+
 /** Compara em tempo constante: evita vazar o valor correto por timing. */
 export function csrfTokensMatch(
   cookieToken: string | undefined,

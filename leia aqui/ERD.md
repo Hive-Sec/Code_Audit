@@ -78,13 +78,17 @@ Identidade GitHub global usada pelo produto/operadores. Não está modelada como
 | Coluna | Tipo | Nulo? / default | Regra |
 |---|---|---|---|
 | `id` | `uuid` | não | PK |
-| `github_id` | `bigint` | não | `UNIQUE` |
-| `login` | `text` | não | Login do GitHub |
+| `github_id` | `bigint` | sim | `UNIQUE`; nulo para usuário local (0013) |
+| `login` | `text` | não | Login do GitHub ou nome do usuário local; único entre usuários com senha (índice parcial `users_local_login_key`) |
 | `email` | `text` | sim | E-mail |
 | `totp_enabled` | `boolean` | não; `false` | Indicador de TOTP |
 | `created_at` | `timestamptz` | não; `now()` | Criação |
+| `password_hash` | `text` | sim | Hash argon2id da senha local (0013) |
+| `role` | `text` | não; `'member'` | CHECK: `admin`, `member` (0013) |
+| `must_change_password` | `boolean` | não; `false` | Troca de senha sugerida no próximo login (0013) |
+| `disabled_at` | `timestamptz` | sim | Usuário desativado (0013) |
 
-Sem RLS. O schema não armazena papéis nem membership por tenant.
+Constraint `users_credential_check`: `password_hash IS NOT NULL OR github_id IS NOT NULL`. Sem RLS. O papel é da instância (autenticação local, KAN-75); não há membership por tenant. As falhas de login ficam em `login_attempts` (`id bigserial`, `username`, `ip inet`, `created_at`; índice `(username, created_at)`), também sem RLS.
 
 ### 3.3 `repositories`
 

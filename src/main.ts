@@ -1,4 +1,5 @@
 import type { Kysely } from "kysely";
+import { LocalAuthService } from "./app/auth/local-auth.service";
 import { createApp } from "./app/bootstrap";
 import { loadConfig } from "./app/config/config";
 import { DB } from "./app/database/database";
@@ -9,6 +10,8 @@ import { RuntimeService } from "./runtime/service";
 
 const config = loadConfig();
 const app = await createApp(config);
+// KAN-75: tenant da instância e admin inicial antes de aceitar tráfego.
+await app.get(LocalAuthService).bootstrap();
 await app.listen(config.port);
 console.log(`listening on :${config.port}`);
 
