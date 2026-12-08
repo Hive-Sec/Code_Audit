@@ -182,6 +182,28 @@ bun run test
 
 The CI workflow spins up an ephemeral Postgres for exactly this.
 
+## CLI
+
+HIVE ships a command-line interface for running the deterministic scan locally:
+
+```bash
+hive doctor                 # check prerequisites (binaries, pinned versions, offline DBs)
+hive audit ./my-repo        # run the full scan and print a pretty report
+hive audit . --scanner gitleaks --format json --output findings.json
+```
+
+- **Commands:** `hive audit <path>`, `hive doctor`, `hive version`.
+- **Formats:** `pretty` (default — colors, progress bar, findings table),
+  `table`, `json`, `sarif`, `markdown`.
+- **Exit codes:** `0` no findings, `1` findings at/above `--fail-on`, `2`
+  execution error. It fails closed — a scanner error is never reported as
+  "no findings".
+- **Prerequisites:** pinned scanner binaries (gitleaks `8.30.1`, semgrep
+  `1.183.0`, trivy `0.72.0`, osv-scanner `2.7.0`) plus the offline trivy/OSV
+  databases. `hive doctor` reports exactly what is missing and how to install it.
+
+See [`docs/cli.md`](docs/cli.md) for the full specification.
+
 ## Documentation
 
 | Document | Purpose |
@@ -191,6 +213,7 @@ The CI workflow spins up an ephemeral Postgres for exactly this.
 | [`docs/requisitos/`](docs/requisitos/) | Technical implementation spec + interface requirements |
 | [`docs/decisoes/`](docs/decisoes/) | Architecture Decision Records (D-07, D-19–D-24) |
 | [`docs/uml/`](docs/uml/) | PlantUML diagrams (source `.puml` + rendered `.png`) |
+| [`docs/cli.md`](docs/cli.md) | CLI specification and usage guide |
 | [`AGENTS.MD`](AGENTS.MD) | Working rules for AI agents and contributors |
 
 ## Security
