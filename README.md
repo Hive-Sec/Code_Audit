@@ -36,6 +36,37 @@ bun run test     # bun test
 bun run build    # bun build ./src/index.ts --outdir ./dist
 ```
 
+## Rodando os testes localmente
+
+1. Instale as dependências respeitando o lockfile (mesmo comando do CI):
+
+   ```bash
+   bun install --frozen-lockfile --ignore-scripts
+   ```
+
+2. Gere os tokens do console (`apps/console/src/styles/tokens.css`). O arquivo é gerado, não versionado, e sem ele alguns testes da raiz falham:
+
+   ```bash
+   cd apps/console && bun run tokens && cd -
+   ```
+
+3. Aponte `TEST_DATABASE_URL` para um PostgreSQL 17 **de teste** (descartável). O nome do banco precisa conter `test`; sem a variável, os testes de banco são pulados. Exemplo genérico com Docker, usando credenciais locais de exemplo:
+
+   ```bash
+   docker run -d --name hive-pg-test -p 5432:5432 \
+     -e POSTGRES_PASSWORD=<senha-local> -e POSTGRES_DB=hive_test postgres:17
+   export TEST_DATABASE_URL="postgres://postgres:<senha-local>@127.0.0.1:5432/hive_test"
+   ```
+
+   Nunca aponte essa variável para um banco com dados reais: os testes aplicam migrações e escrevem dados.
+
+4. Rode lint e testes:
+
+   ```bash
+   bun run lint
+   bun test tests
+   ```
+
 ## CI
 
 Pipeline em `.github/workflows/ci.yml` — roda em todo PR e push na `main`:
