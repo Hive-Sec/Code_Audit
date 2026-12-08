@@ -1,5 +1,6 @@
 # Console web — especificação para funcionar de ponta a ponta
 
+> Arquitetura: container único com scan local (D-26).
 > Status: **aprovada** (decisões de 2026-12-08 na seção 11). Épico: KAN-16 (E13 Console da instância self-hosted).
 > Tickets cobertos: KAN-75, KAN-76, KAN-77, KAN-78, KAN-71, KAN-72, KAN-73.
 > Depende de: KAN-103 (modo self-hosted), KAN-95 (fluxo de Review no worker) para jobs executarem de verdade.
@@ -7,7 +8,7 @@
 ## 1. Objetivo
 
 Transformar o `apps/console` de protótipo com dados fictícios em um console usável da instância
-self-hosted: entrar com usuário e senha, ver repositórios, configurar e disparar um Review,
+self-hosted: entrar com usuário e senha, ver os projetos do diretório montado, configurar e disparar um Review,
 acompanhar o job ao vivo, ler findings e relatório, cancelar ou retomar.
 
 ## 2. Estado atual (levantado em 2026-12-08)
@@ -33,7 +34,7 @@ acompanhar o job ao vivo, ler findings e relatório, cancelar ou retomar.
   - trilha: `auditTrail`, `verifyAudit` (`src/app/audit/audit.repository.ts`);
   - fila: `tenantQueueCounts` (`src/app/jobs/queue-panel.ts`).
 - **Não existe**: verificação de credencial (a sessão é criada sem checar senha), criação de job,
-  listagem de jobs, listagem de repositórios por API, eventos de job por SSE.
+  listagem de jobs, listagem de projetos por API, eventos de job por SSE.
 - Tabela `users` exige `github_id not null`; não há coluna de senha.
 
 ## 3. Escopo
@@ -86,7 +87,7 @@ Login só por usuário e senha locais; não há login pelo GitHub.
 
 - O administrador cria usuários pelo console (`/settings/users`) com senha temporária e
   `must_change_password = true`. Papéis: `admin` (gerencia usuários e configurações) e `member`
-  (usa o console). Todos veem os mesmos repositórios (instância de um único dono, KAN-103).
+  (usa o console). Todos veem os mesmos projetos (instância de um único dono, KAN-103).
 
 ### 4.4 Recuperação
 
@@ -116,8 +117,8 @@ Migração nova (`0013_local_auth`, com `down`):
 |---|---|---|
 | `/login` | Login | nova |
 | `/change-password` | Troca de senha (sugerida no primeiro login, com "Skip") | nova |
-| `/repos` | Repositórios | `RepositoriesScreen` |
-| `/repos/:id/review` | Configurar Review (escopo, gates 1 e 2) | `ScanSetupScreen` |
+| `/projects` | Projetos do diretório montado | `RepositoriesScreen` (adaptada) |
+| `/projects/:name/review` | Configurar Review (escopo, gates 1 e 2) | `ScanSetupScreen` |
 | `/jobs` | Histórico de jobs | `JobHistoryScreen` |
 | `/jobs/:id` | Execução ao vivo | `JobExecutionScreen` |
 | `/jobs/:id/findings` | Findings com filtros | `FindingsScreen` |
@@ -147,8 +148,8 @@ Nenhuma rota aceita texto livre que chegue ao agente (RF-CON-06): só campos enu
 | `POST /auth/login`, `POST /auth/logout` | Entrar e sair | `createOperatorSession`, `revokeOperatorSession` | A |
 | `GET /api/v1/me`, `POST /api/v1/me/password` | Usuário atual e troca de senha | novo | A |
 | `GET/POST /api/v1/users`, `PATCH /api/v1/users/:id` | Gestão de usuários (admin) | novo | A |
-| `GET /api/v1/repos` | Repositórios da instalação, com status e última varredura | `repositories` + GitHub App | C |
-| `POST /api/v1/repos/:id/jobs` | Cria job em `draft` (modo, commit, preset de escopo, diretórios) | novo; máquina de estados em `src/app/jobs/state.ts` | C |
+| `GET /api/v1/projects` | Projetos (subdiretórios de `HIVE_PROJECTS_DIR`), com status e última varredura | novo; fonte local do KAN-111 | C |
+| `POST /api/v1/projects/:name/jobs` | Cria job em `draft` (modo, commit, preset de escopo, diretórios) | novo; máquina de estados em `src/app/jobs/state.ts` | C |
 | `POST /api/v1/jobs/:id/confirm-scope` | Gate 1 | `state.ts` | C |
 | `POST /api/v1/jobs/:id/confirm-run` | Gate 2: valida teto de tokens e enfileira | `state.ts`; teto do KAN-93 | C |
 | `GET /api/v1/jobs?cursor=&limit=` | Histórico paginado | novo | C |
@@ -160,6 +161,7 @@ Nenhuma rota aceita texto livre que chegue ao agente (RF-CON-06): só campos enu
 | `GET /api/v1/jobs/:id/report?format=json\|sarif` | Relatório | `loadReport`, `toSarif` | E |
 | `GET /api/v1/jobs/:id/audit` | Trilha do job, com verificação da cadeia | `auditTrail`, `verifyAudit` | E |
 | `POST /api/v1/jobs/:id/approvals` | Gate 3 do Fix | depende de KAN-100 | F |
+| `GET /api/v1/jobs/:id/patch` | Patch (diff) do Fix para baixar, quando o GitHub está desligado | depende de KAN-100 | F |
 
 ### 6.1 Formato de erro
 
@@ -173,6 +175,15 @@ inválida ou job já finalizado, 429 limite). `JobNotFound` → 404, `JobFinishe
 `job.gate_required`, `job.finished` e `transcript` (já filtrado e mascarado, RN-33/RN-34).
 O `id` de cada evento é o `seq` gravado; o navegador reconecta com `Last-Event-ID` sem perder evento.
 Tudo sai do banco, nunca de memória do processo.
+
+### 6.3 Integração opcional com GitHub (KAN-76)
+
+- A fonte padrão de código são os **projetos** do diretório montado só leitura (`HIVE_PROJECTS_DIR`,
+  padrão `./projects:/projects:ro`); cada subdiretório é um projeto (D-26, KAN-111). O console não
+  depende do GitHub para listar projetos nem para rodar Review.
+- O GitHub fica **desligado por padrão** (`HIVE_GITHUB_ENABLED=false`). Ligado, serve só para o Fix
+  abrir PR depois do gate 3 (fase F); não é usado para login (seção 11) nem como fonte padrão de projetos.
+- Desligado, o Fix entrega um patch (diff) para baixar em `GET /api/v1/jobs/:id/patch`.
 
 ## 7. Segurança
 
@@ -189,7 +200,7 @@ Tudo sai do banco, nunca de memória do processo.
 
 Enquanto o KAN-95 não liga o worker, um job criado pelo console fica em `queued`. Para desenvolver
 as telas com dados reais do banco:
-- `bun run dev:seed` cria tenant, usuário admin, um repositório e jobs de exemplo em vários estados
+- `bun run dev:seed` cria tenant, usuário admin, um projeto e jobs de exemplo em vários estados
   (com findings, eventos e trilha), gravados pelas mesmas funções de domínio usadas em produção.
 - Recusa rodar se `DATABASE_URL` não contiver `dev` ou `test` no nome do banco.
 
@@ -199,10 +210,10 @@ as telas com dados reais do banco:
 |---|---|---|
 | A | Migração `0013_local_auth`, admin inicial por variável, login/logout/me/troca de senha, usuários, `admin:reset-password`, limite de tentativas | testes de API com `TEST_DATABASE_URL` cobrindo: primeira inicialização, variável ignorada depois, `mustChangePassword` no `/me`, 429, CSRF ausente → 403 |
 | B | Console: `react-router`, cliente HTTP, telas de login e troca de senha (com "Skip"), banner de senha padrão, guarda de rota, menu limpo, interface em inglês, proxy do Vite, API servindo o build | login real no console; recarregar mantém a tela; voltar funciona; nenhum texto em português na interface |
-| C | Repositórios, criação de job e gates 1 e 2, histórico paginado, `dev:seed` | Review criado pelo console chega a `queued` no banco com escopo enumerado |
+| C | Projetos, criação de job e gates 1 e 2, histórico paginado, `dev:seed` | Review criado pelo console chega a `queued` no banco com escopo enumerado |
 | D | Execução ao vivo por SSE, cancelar e retomar | reconexão com `Last-Event-ID` sem perda; cancelar move para `canceled` e grava trilha |
 | E | Findings com filtros e dispensa, relatório JSON/SARIF, trilha do job | relatório baixado bate com `loadReport`; cadeia da trilha verificada |
-| F | Gate 3 do Fix e status da PR (KAN-72, KAN-73) | depende do KAN-100 |
+| F | Gate 3 do Fix (KAN-72). Sem GitHub, o resultado é um patch para baixar (`GET /api/v1/jobs/:id/patch`); com GitHub ligado, PR e status da PR (KAN-73, seção 6.3) | depende do KAN-100 |
 
 Cada PR roda `bun run lint`, `bun test tests`, e `cd apps/console && bun test tests && bun run build`.
 
@@ -211,7 +222,7 @@ Cada PR roda `bun run lint`, `bun test tests`, e `cd apps/console && bun test te
 - API: testes de integração por rota com banco real (`TEST_DATABASE_URL`), incluindo RLS
   (usuário de outro tenant não lê nada) e falha fechada.
 - Console: testes do cliente HTTP e das telas com `fetch` simulado; os mocks atuais viram fixtures.
-- Ponta a ponta: um smoke com navegador (login → repositórios → job → findings) no CI. Localmente
+- Ponta a ponta: um smoke com navegador (login → projetos → job → findings) no CI. Localmente
   exige as bibliotecas do Chromium (`libnss3`, `libnspr4`).
 
 ## 11. Decisões (2026-12-08)
