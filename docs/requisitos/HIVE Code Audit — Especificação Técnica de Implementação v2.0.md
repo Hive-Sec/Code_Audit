@@ -1,12 +1,14 @@
 # HIVE Code Audit — Especificação Técnica de Implementação v2.0
 
+> Versão pública: conteúdo comercial e de estratégia de negócio removido para o repositório open source.
+
 Oct 15, 2026 · @Ysrael
 
 ## 1. Sumário executivo
 
 Este documento transforma o Projeto HIVE Code Audit v1.7 em especificação implementável: corrige o que está inconsistente, propõe decisão para cada questão aberta que trava a Fase 1 e detalha requisitos funcionais (RF), não funcionais (RNF) e regras de negócio (RN) com IDs rastreáveis ao v1.7.
 
-A mudança que mais pesa: a promessa de que "nenhum trecho de código deixa o perímetro do produto" só vale para a varredura determinística. A análise por IA envia trechos ao provedor do modelo, e a proposta comercial não pode afirmar o contrário.
+A mudança que mais pesa: a promessa de que "nenhum trecho de código deixa o perímetro do produto" só vale para a varredura determinística. A análise por IA envia trechos ao provedor do modelo, e a documentação do produto não pode afirmar o contrário.
 
 ### As seis mudanças estruturais propostas
 
@@ -21,7 +23,7 @@ A mudança que mais pesa: a promessa de que "nenhum trecho de código deixa o pe
 
 | Convenção    | Significado                                                                                              |
 | ------------ | -------------------------------------------------------------------------------------------------------- |
-| ID RF-MOD-nn | Requisito funcional do módulo MOD (AUT, TEN, REP, JOB, SCN, IA, FND, PRQ, RPT, CRD, PAG, CON, ADM, AUD)  |
+| ID RF-MOD-nn | Requisito funcional do módulo MOD (AUT, TEN, REP, JOB, SCN, IA, FND, PRQ, RPT, CRD, PAG (removido na versão pública), CON, ADM, AUD)  |
 | ---          | ---                                                                                                      |
 | ID RNF-nn    | Requisito não funcional, com meta e forma de verificação                                                 |
 | ---          | ---                                                                                                      |
@@ -48,7 +50,7 @@ São 26 mudanças em três grupos: correção de inconsistência (A), mudanças 
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
 | M-02 | Custos §8                | "Em qualquer cenário o job custa poucos reais". O job pequeno varia de 0,39 a 7,70 reais e o grande de 2,75 a 47,03 reais conforme o modelo                                 | Citar a faixa e dizer que só vale "poucos reais" com modelo barato no fluxo inteiro       |
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
-| M-03 | Proposta Comercial v1.2  | Validade terminou em 11/10/2026                                                                                                                                             | Emitir v1.3 com nova validade e a promessa corrigida por M-09                             |
+| M-03 | Removido na versão pública | — | — |
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
 | M-04 | Projeto v1.7, assinatura | Bloco diz "Versão 1.3" e 22/09; revisões 1.4 a 1.7 são de 27/09                                                                                                             | Alinhar versão e data de emissão                                                          |
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
@@ -60,7 +62,7 @@ São 26 mudanças em três grupos: correção de inconsistência (A), mudanças 
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
 | M-08 | Projeto v1.7, C5 e §10.3 | Trivy e gitleaks cobrem segredos; a deduplicação entre ferramentas diferentes não está especificada e o Trivy pode devolver o valor em claro                                | gitleaks é a única fonte de segredos; Trivy roda só com --scanners vuln,misconfig,license |
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
-| M-18 | Projeto v1.7, §2.1 e §13 | A §2.1 diz que o SaaS nasce na Fase 3; a §13 diz que a Fase 2 "cria a frente SaaS"                                                                                          | Fixar: a F2 entrega só a PR com gate; o SaaS cobrado é a F3                               |
+| M-18 | Projeto v1.7, §2.1 e §13 | A §2.1 diz que o SaaS nasce na Fase 3; a §13 diz que a Fase 2 "cria a frente SaaS"                                                                                          | Fixar: a F2 entrega só a PR com gate; o console de autosserviço é a F3                               |
 | ---  | ---                      | ---                                                                                                                                                                         | ---                                                                                       |
 
 ### B. Mudanças de arquitetura e segurança
@@ -81,7 +83,7 @@ São 26 mudanças em três grupos: correção de inconsistência (A), mudanças 
 | ---  | ---                                                                                                                                                                                                                                                                                                     | ---                                                                                                                                                                                                                                                                              | ---                                                                                         |
 | M-15 | Endurecer clone e runner: contêiner sem privilégio, sem rede, rootfs somente leitura, limites de memória, CPU e processos; clone sem submódulos, hooks nem filtros; nada do cliente é executado (build, testes, scripts de pacote)                                                                      | Código de terceiro é entrada hostil; symlink e hook são vetores clássicos                                                                                                                                                                                                        | C4, RNF de segurança                                                                        |
 | ---  | ---                                                                                                                                                                                                                                                                                                     | ---                                                                                                                                                                                                                                                                              | ---                                                                                         |
-| M-16 | Controles de abuso: teto de tamanho de repositório e de tokens por job, limite de jobs por tenant, créditos de cortesia com antifraude                                                                                                                                                                  | Sem teto, um repositório grande custa mais que o pacote vendido                                                                                                                                                                                                                  | C3, C9, RN de crédito                                                                       |
+| M-16 | Controles de abuso: teto de tamanho de repositório e de tokens por job, limite de jobs por tenant, créditos de cortesia com antifraude                                                                                                                                                                  | Sem teto, um repositório grande consome tokens e tempo sem limite                                                                                                                                                                                                                  | C3, C9, RN de crédito                                                                       |
 | ---  | ---                                                                                                                                                                                                                                                                                                     | ---                                                                                                                                                                                                                                                                              | ---                                                                                         |
 | M-17 | Logs e métricas sem conteúdo de código ou de segredo; trilha de auditoria com hash encadeado                                                                                                                                                                                                            | O log é o vazamento mais comum e o cliente pode pedir a trilha                                                                                                                                                                                                                   | RS-06, RNF de auditoria                                                                     |
 | ---  | ---                                                                                                                                                                                                                                                                                                     | ---                                                                                                                                                                                                                                                                              | ---                                                                                         |
@@ -110,7 +112,7 @@ São 26 mudanças em três grupos: correção de inconsistência (A), mudanças 
 | ---                      | ---                                                                                                                                                                                                                                                                                                                                                                | ---                                                                                                  |
 | Q2 (bloqueia F2)         | "Automática" significa que a IA redige o patch. A PR só abre após aprovação explícita do usuário, por finding ou por lote. Merge automático é vedado sempre. Configuração por repositório de PR automático fica para depois da F3                                                                                                                                  | PR sempre automática (viola RF-15 e o risco jurídico de Q6)                                          |
 | ---                      | ---                                                                                                                                                                                                                                                                                                                                                                | ---                                                                                                  |
-| Q3 (bloqueia F1 e preço) | Crédito é unidade interna de custo. Reserva na entrada da fila, débito pelo consumo medido (tokens, tempo, volume), com teto por faixa de repositório. O valor do crédito e o markup são P-01 e P-02, definidos pela pesquisa de mercado -> vamos usar um modelo que combine tokens, entrada na fila e volume do código, usando                                    | Cobrança por linha de código (não representa custo) e por PR (incentiva ruído)                       |
+| Q3 (bloqueia F1)         | Crédito é unidade interna de custo. Reserva na entrada da fila, débito pelo consumo medido (tokens, tempo, volume), com teto por faixa de repositório -> vamos usar um modelo que combine tokens, entrada na fila e volume do código | Débito por linha de código (não representa custo) e por PR (incentiva ruído)                       |
 | ---                      | ---                                                                                                                                                                                                                                                                                                                                                                | ---                                                                                                  |
 | Q5                       | F1 analisa por IA JavaScript/TypeScript e Python; dependências e configuração (Dockerfile, IaC) nos ecossistemas que Trivy e OSV cobrem                                                                                                                                                                                                                            | Suporte amplo a linguagens no lançamento (qualidade cai, custo sobe)                                 |
 | ---                      | ---                                                                                                                                                                                                                                                                                                                                                                | ---                                                                                                  |
@@ -210,7 +212,7 @@ O FETCH roda no host da VPS B com token de leitura e entrega o clone ao sandbox 
 
 ## 4. Requisitos funcionais (RF)
 
-São 14 módulos. Uma observação de fase vale para todos: na F1 a HIVE opera o motor por um console interno (módulo ADM) para a frente de consultoria; o console de autosserviço do cliente (módulo CON) chega na F3. Por isso vários RF de usuário aparecem como F3 e o equivalente operado pela HIVE como F1.
+São 14 módulos. Uma observação de fase vale para todos: na F1 o motor é operado por um console interno (módulo ADM); o console de autosserviço do usuário da instância (módulo CON) chega na F3. Por isso vários RF de usuário aparecem como F3 e o equivalente operado pela HIVE como F1.
 
 ### AUT — Autenticação e sessão
 
@@ -293,7 +295,7 @@ São 14 módulos. Uma observação de fase vale para todos: na F1 a HIVE opera o
 | ---       | ---                                                                                                                                                  | ---  | ---  | ---                  |
 | RF-JOB-12 | Progresso em tempo real por eventos (SSE) a partir do estado e dos eventos gravados no banco                                                         | M    | F3   | RF-07, RNF-01, RF-09 |
 | ---       | ---                                                                                                                                                  | ---  | ---  | ---                  |
-| RF-JOB-13 | Janela de funcionamento do runtime e fila oportunista para janela de preço menor do provedor                                                         | C    | F4   | Custos §3.2          |
+| RF-JOB-13 | Janela de funcionamento do runtime e fila oportunista para uma janela de execução configurada                                                        | C    | F4   | Custos §3.2          |
 | ---       | ---                                                                                                                                                  | ---  | ---  | ---                  |
 
 ### SCN — Camada de varredura determinística
@@ -423,7 +425,7 @@ São 14 módulos. Uma observação de fase vale para todos: na F1 a HIVE opera o
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
 | RF-CRD-02 | Atribuição manual de crédito por administrador, com motivo obrigatório e registro                                     | M    | F1   | v1.7 §13  |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
-| RF-CRD-03 | Lançamentos: reserva, débito, estorno, recarga, ajuste                                                                | M    | F1   | Novo      |
+| RF-CRD-03 | Lançamentos: reserva, débito, estorno, ajuste                                                                | M    | F1   | Novo      |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
 | RF-CRD-04 | Medir por job: tokens de entrada e saída por modelo, tokens em cache, duração, arquivos e linhas lidas, achados e PRs | M    | F1   | §11       |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
@@ -431,27 +433,16 @@ São 14 módulos. Uma observação de fase vale para todos: na F1 a HIVE opera o
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
 | RF-CRD-06 | Extrato por tenant e consumo por job                                                                                  | M    | F3   | Novo      |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
-| RF-CRD-07 | Conciliação entre consumo medido e cobrado com divergência inferior a 5%                                              | M    | F3   | Aceite    |
+| RF-CRD-07 | Conciliação entre consumo medido e debitado com divergência inferior a 5%                                              | M    | F3   | Aceite    |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
 | RF-CRD-08 | Alerta de saldo baixo por e-mail ou na interface                                                                      | S    | F3   | Novo      |
 | ---       | ---                                                                                                                   | ---  | ---  | ---       |
 
 ### PAG — Pagamento
 
-| ID        | Requisito                                                                                               | Prio | Fase | Origem        |
-| --------- | ------------------------------------------------------------------------------------------------------- | ---- | ---- | ------------- |
-| RF-PAG-01 | Checkout de recarga por gateway (cartão e Pix)                                                          | M    | F3   | RF-13         |
-| ---       | ---                                                                                                     | ---  | ---  | ---           |
-| RF-PAG-02 | Webhook do gateway com verificação de assinatura e idempotência; crédito só entra depois da confirmação | M    | F3   | C10           |
-| ---       | ---                                                                                                     | ---  | ---  | ---           |
-| RF-PAG-03 | Valor mínimo de recarga (P-04), definido para a taxa fixa do gateway não consumir a margem              | M    | F3   | Custos §5     |
-| ---       | ---                                                                                                     | ---  | ---  | ---           |
-| RF-PAG-04 | Histórico de pagamentos e disparo da emissão de NFS-e quando houver CNPJ                                | M    | F3   | Proposta §8.8 |
-| ---       | ---                                                                                                     | ---  | ---  | ---           |
-| RF-PAG-05 | Estorno e chargeback geram lançamento de estorno e podem deixar o saldo negativo, bloqueando novos jobs | S    | F3   | Novo          |
-| ---       | ---                                                                                                     | ---  | ---  | ---           |
+RF-PAG-01 a RF-PAG-05 — removidos na versão pública.
 
-### CON — Console web do cliente
+### CON — Console web do usuário da instância
 
 | ID        | Requisito                                                                                                                                    | Prio | Fase | Origem |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ------ |
@@ -467,14 +458,14 @@ São 14 módulos. Uma observação de fase vale para todos: na F1 a HIVE opera o
 | ---       | ---                                                                                                                                          | ---  | ---  | ---    |
 | RF-CON-06 | Nenhum campo de texto livre chega ao agente; campos de texto da interface (nome, nota) são armazenados para humanos e nunca entram no prompt | M    | F3   | RF-15  |
 | ---       | ---                                                                                                                                          | ---  | ---  | ---    |
-| RF-CON-07 | Extrato de créditos, recarga e histórico de pagamento                                                                                        | M    | F3   | RF-05  |
+| RF-CON-07 | Removido na versão pública | — | — | — |
 | ---       | ---                                                                                                                                          | ---  | ---  | ---    |
 
 ### ADM — Operação interna HIVE
 
 | ID        | Requisito                                                                                                                    | Prio | Fase | Origem            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------- | ---- | ---- | ----------------- |
-| RF-ADM-01 | Console interno para criar tenant e repositório, atribuir crédito, disparar e acompanhar job (base da frente de consultoria) | M    | F1   | v1.7 §2.1         |
+| RF-ADM-01 | Console interno para criar tenant e repositório, atribuir crédito, disparar e acompanhar job                                 | M    | F1   | v1.7 §2.1         |
 | ---       | ---                                                                                                                          | ---  | ---  | ---               |
 | RF-ADM-02 | Kill switch global, por tenant e por job, com efeito em até uma tentativa de heartbeat                                       | M    | F1   | Novo              |
 | ---       | ---                                                                                                                          | ---  | ---  | ---               |
@@ -633,7 +624,7 @@ São 45 RNF em sete categorias. Metas numéricas marcadas como _proposta_ não f
 
 ## 6. Regras de negócio (RN)
 
-São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida no v1.7 ou é proposta desta espec. Os valores que dependem de decisão comercial, medição ou parecer jurídico estão na tabela de parâmetros ao fim da seção.
+São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida no v1.7 ou é proposta desta espec. Os valores que dependem de medição ou parecer jurídico estão na tabela de parâmetros ao fim da seção.
 
 ### Tenant, acesso e responsabilidade
 
@@ -650,11 +641,11 @@ São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida
 | RN-05 | Acesso humano da HIVE ao conteúdo de um tenant só por break-glass: duas pessoas aprovam, com motivo, registro e aviso ao cliente                   | Proposta (M-09, Q1)           |
 | ---   | ---                                                                                                                                                | ---                           |
 
-### Créditos e cobrança
+### Créditos e medição
 
 | ID    | Regra                                                                                                                                                                                                      | Estado                              |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| RN-06 | Crédito é unidade interna de custo, com valor P-01 e margem P-02. O preço ao cliente sai da pesquisa de mercado, não desta espec                                                                           | Proposta (Q3)                       |
+| RN-06 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 | RN-07 | O saldo é a soma do ledger. Lançamento não se altera nem se apaga; erro se corrige com lançamento de ajuste                                                                                                | Proposta                            |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
@@ -664,19 +655,19 @@ São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 | RN-10 | Ao enfileirar, reserva-se o teto da faixa. Saldo disponível é o saldo menos as reservas abertas                                                                                                            | Proposta                            |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
-| RN-11 | Na entrega, débito = consumo medido × margem, limitado ao teto. A reserva excedente é devolvida                                                                                                            | Proposta                            |
+| RN-11 | Na entrega, débito = consumo medido, limitado ao teto. A reserva excedente é devolvida                                                                                                            | Proposta                            |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 | RN-12 | Job que falha por culpa da plataforma (infraestrutura, tentativas esgotadas, provedor fora do ar) não é cobrado. Job cancelado antes da etapa ANALYZE não é cobrado; depois dela cobra-se o consumo medido | Proposta                            |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 | RN-13 | Resultado parcial por teto cobra o consumo e o relatório diz o que ficou de fora                                                                                                                           | Proposta                            |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
-| RN-14 | Crédito pode ter validade (P-11); a decisão depende de parecer jurídico e contábil                                                                                                                         | Aberta                              |
+| RN-14 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 | RN-15 | Crédito de cortesia tem limite por tenant e por conta GitHub (P-12) para impedir múltiplas contas                                                                                                          | Proposta (M-16)                     |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
-| RN-16 | Recarga abaixo do mínimo P-04 não é aceita, porque a taxa fixa do gateway consome a margem                                                                                                                 | Decidido (Custos §5)                |
+| RN-16 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
-| RN-17 | A tabela de créditos é revista a cada trimestre, quando o câmbio varia além do tolerado ou quando muda a regra da reforma tributária                                                                       | Decidido (Proposta §8.4, Custos §5) |
+| RN-17 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                                                        | ---                                 |
 
 ### Jobs e fila
@@ -753,34 +744,34 @@ São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida
 | RN-44 | O agente encerra quando achou, esgotou as hipóteses, saiu do escopo, atingiu o teto ou detectou tentativa de indução que impede continuar                              | Decidido (10.4)  |
 | ---   | ---                                                                                                                                                                    | ---              |
 
-### Comercial, fiscal e licenças
+### Licenças de terceiros
 
 | ID    | Regra                                                                                                                                                                      | Estado                      |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| RN-45 | Nenhum job de terceiro roda sem aceite de termos com limitação de responsabilidade e papeis da LGPD                                                                        | Decidido (Q6)               |
+| RN-45 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                        | ---                         |
-| RN-46 | A consultoria pode faturar como pessoa física até o CNPJ; a assinatura recorrente exige CNPJ constituído antes da F3                                                       | Decidido (Proposta §8.8)    |
+| RN-46 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                        | ---                         |
-| RN-47 | Cliente brasileiro: o ISS incide, na pessoa física ou na jurídica. Cliente no exterior com resultado verificado fora do país: ISS não incide, mas a nota é emitida         | Decidido (Proposta §8.3)    |
+| RN-47 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                        | ---                         |
 | RN-48 | Nenhuma ferramenta, regra ou base entra no produto sem checagem de licença. Semgrep, Opengrep e CodeQL ficam fora; a licença de engine e a de regras são lidas em separado | Decidido (RS-07, 10.3)      |
 | ---   | ---                                                                                                                                                                        | ---                         |
-| RN-49 | O texto comercial não afirma "sem acesso ao código" nem "nenhum trecho sai do perímetro". Usa-se a frase aprovada em M-09                                                  | Proposta (M-09)             |
+| RN-49 | O texto público do produto não afirma "sem acesso ao código" nem "nenhum trecho sai do perímetro". Usa-se a frase aprovada em M-09                                         | Proposta (M-09)             |
 | ---   | ---                                                                                                                                                                        | ---                         |
-| RN-50 | Piloto: 50% na contratação e 50% na entrega do relatório. Proposta válida por 15 dias                                                                                      | Decidido (Proposta §6 e §7) |
+| RN-50 | Removido na versão pública | — |
 | ---   | ---                                                                                                                                                                        | ---                         |
 
 ### Parâmetros a definir
 
 | ID   | Parâmetro                                                            | Quem define          | Como se obtém                                                |
 | ---- | -------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------ |
-| P-01 | Valor de um crédito                                                  | Negócio              | Pesquisa de mercado (Diogo)                                  |
+| P-01 | Removido na versão pública | — | — |
 | ---  | ---                                                                  | ---                  | ---                                                          |
-| P-02 | Margem sobre o custo medido                                          | Negócio              | Pesquisa de mercado e custo real                             |
+| P-02 | Removido na versão pública | — | — |
 | ---  | ---                                                                  | ---                  | ---                                                          |
 | P-03 | Limiar de confiança e taxa aceitável de falso positivo para virar PR | Engenharia           | Benchmark em repositórios com falhas conhecidas, antes da F2 |
 | ---  | ---                                                                  | ---                  | ---                                                          |
-| P-04 | Recarga mínima                                                       | Negócio              | Taxa do gateway contra o que o cliente aceita                |
+| P-04 | Removido na versão pública | — | — |
 | ---  | ---                                                                  | ---                  | ---                                                          |
 | P-05 | Retenção da trilha de auditoria                                      | Jurídico             | Parecer                                                      |
 | ---  | ---                                                                  | ---                  | ---                                                          |
@@ -794,7 +785,7 @@ São 50 regras em sete grupos. A coluna Estado diz se a regra já está decidida
 | ---  | ---                                                                  | ---                  | ---                                                          |
 | P-10 | Teto de custo por faixa                                              | Engenharia e negócio | Medição de tokens por job                                    |
 | ---  | ---                                                                  | ---                  | ---                                                          |
-| P-11 | Validade do crédito                                                  | Jurídico e contábil  | Parecer                                                      |
+| P-11 | Removido na versão pública | — | — |
 | ---  | ---                                                                  | ---                  | ---                                                          |
 | P-12 | Limite de crédito de cortesia                                        | Negócio              | Decisão                                                      |
 | ---  | ---                                                                  | ---                  | ---                                                          |
@@ -1330,8 +1321,8 @@ Os testes marcados como obrigatórios são condição de release (RNF-43): falho
 **F3 — autosserviço**
 
 - ☐ T-17 e T-21 passam; divergência de crédito abaixo de 5%
-- ☐ Usuário real contrata, executa e recebe, sem intervenção da HIVE
-- ☐ CNPJ, contrato de adesão, DPA, encarregado e política de privacidade publicados
+- ☐ Usuário real executa e recebe, sem intervenção da HIVE
+- ☐ DPA, encarregado e política de privacidade publicados
 - ☐ Versão do Pi e do NestJS reconferidas (D-05, D-19)
 
 ### 10.3 Rastreabilidade com o v1.7
@@ -1379,7 +1370,7 @@ Os testes marcados como obrigatórios são condição de release (RNF-43): falho
 
 ## 11. Plano de implementação por fase
 
-A ordem técnica é F0 a F5; a ordem comercial começa antes da plataforma, porque a consultoria opera sobre o mesmo motor desde a F1 com crédito atribuído à mão. Não há estimativa de prazo neste documento: nenhuma medição de velocidade da equipe foi fornecida.
+A ordem técnica é F0 a F5; desde a F1 o motor é operado pelo console interno, com crédito atribuído à mão. Não há estimativa de prazo neste documento: nenhuma medição de velocidade da equipe foi fornecida.
 
 ### 11.1 Roadmap
 
@@ -1407,7 +1398,7 @@ Os gates de saída são os testes da seção 10 e as decisões da seção 12. Um
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
 | E07 Créditos e medição                    | Ledger, reserva e débito, usage_meter, atribuição manual                                                                                                                                                                                   | E05                  | F1                       |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
-| E08 Console interno                       | Operação da consultoria, kill switch, break-glass, painel de fila e capacidade                                                                                                                                                             | E06, E07             | F1                       |
+| E08 Console interno                       | Operação da instância, kill switch  , break-glass, painel de fila e capacidade                                                                                                                                                             | E06, E07             | F1                       |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
 | E09 Relatórios                            | Técnico, SARIF e JSON na F1; executivo e PDF na F3; compliance na F4                                                                                                                                                                       | E03                  | F1 a F4                  |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
@@ -1419,9 +1410,9 @@ Os gates de saída são os testes da seção 10 e as decisões da seção 12. Um
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
 | E13 Console do cliente                    | Assistente, progresso, findings, extrato, gates                                                                                                                                                                                            | E06, E09             | F3                       |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
-| E14 Pagamento                             | Gateway, webhook idempotente, histórico, NFS-e                                                                                                                                                                                             | E07, D-09, D-10      | F3                       |
+| E14                                       | Removido na versão pública | — | — |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
-| E15 Jurídico e fiscal                     | Termos, DPA, encarregado, política de privacidade, CNPJ                                                                                                                                                                                    | D-08, D-09           | Em paralelo, antes da F3 |
+| E15                                       | Removido na versão pública | — | — |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
 | E16 Escala e compliance                   | Mais stacks, análise de fluxo própria, histórico do Git, opção 2 da Q1, relatório de compliance                                                                                                                                            | F3 concluída         | F4                       |
 | ---                                       | ---                                                                                                                                                                                                                                        | ---                  | ---                      |
@@ -1446,13 +1437,11 @@ A matriz da §16 do v1.7 continua valendo. Estes são os riscos que as mudanças
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
 | Falso positivo alto derruba a confiança                                                                                                                  | Churn e PR ruidosa                                                           | T-20 e P-03; confiança baixa nunca vira PR                                                                                                                         |
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
-| Texto comercial promete mais do que a implementação entrega                                                                                              | Responsabilidade jurídica                                                    | RN-49 e revisão jurídica da Proposta v1.3                                                                                                                          |
-| ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
-| O v1.7 diz que o SaaS nasce na F3 (§2.1) e na F2 (§13)                                                                                                   | Escopo da F2 ambíguo                                                         | M-18: SaaS cobrado na F3; F2 só entrega PR com gate                                                                                                                |
+| O v1.7 diz que o SaaS nasce na F3 (§2.1) e na F2 (§13)                                                                                                   | Escopo da F2 ambíguo                                                         | M-18: console de autosserviço na F3; F2 só entrega PR com gate                                                                                                           |
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
 | O Guia de Revisão de Código da OWASP está arquivado e incompleto, e sua licença (CC BY-SA 4.0) obriga a compartilhar obras derivadas sob a mesma licença | Metodologia sem base citada ou skills obrigadas a ficar abertas              | Usar o guia como estrutura e citação, escrever as skills em texto próprio, completar com ASVS, Top 10 e CWE e confirmar as licenças na D-22                        |
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
-| Skills longas elevam o custo de tokens e o pool cresce mais rápido que a capacidade de testar                                                            | Margem de crédito corroída e skill sem medição                               | SKILL.md curto com referências lidas sob demanda, custo de skill medido por job e T-23 como condição de entrada de cada skill                                      |
+| Skills longas elevam o custo de tokens e o pool cresce mais rápido que a capacidade de testar                                                            | Custo por job acima do teto e skill sem medição                              | SKILL.md curto com referências lidas sob demanda, custo de skill medido por job e T-23 como condição de entrada de cada skill                                      |
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
 | Uma skill de terceiros traz instrução maliciosa ou muda depois de revisada                                                                               | Agente induzido a vazar dado ou a escrever patch ruim; cadeia de suprimentos | Revisão humana de cada skill, fixação por commit, cópia no pacote, sem busca de skill em execução; as defesas de RS-05 valem igual (sem rede, sem bash, allowlist) |
 | ---                                                                                                                                                      | ---                                                                          | ---                                                                                                                                                                |
@@ -1463,9 +1452,9 @@ São 23 itens. Os três primeiros travam o início da F1; D-11 é uma verificaç
 
 | ID   | Decisão ou ação                                                                                                                                                                         | Bloqueia                   | Proposta desta espec                                                                                              |
 | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| D-01 | Aprovar a Q1 como retenção mínima e a frase comercial "a HIVE não retém seu código-fonte"                                                                                               | F1                         | Aprovado                                                                                                          |
+| D-01 | Aprovar a Q1 como retenção mínima e a frase "a HIVE não retém seu código-fonte"                                                                                                         | F1                         | Aprovado                                                                                                          |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-02 | Aprovar a estrutura de crédito da Q3 e dar prazo à pesquisa de mercado para P-01 e P-02                                                                                                 | F1 e preço                 | Aprovado                                                                                                          |
+| D-02 | Aprovar a estrutura de crédito da Q3                                                                                                                                                    | F1                         | Aprovado                                                                                                          |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-03 | Escolher o provedor de modelo conforme a RN-35, com contrato sem treino e com retenção mínima                                                                                           | F1                         | Comparar ao menos dois provedores nesse filtro antes de olhar o preço                                             |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
@@ -1477,11 +1466,11 @@ São 23 itens. Os três primeiros travam o início da F1; D-11 é uma verificaç
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-07 | Onde as duas VPS rodam: região e jurisdição, e a política de descarte                                                                                                                   | F1                         | Documentar a escolha; se for fora do Brasil, tratar a RN-36                                                       |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-08 | Termos de uso, limitação de responsabilidade, DPA e encarregado (Q6)                                                                                                                    | Venda a terceiros          | Parecer jurídico antes da F3; consultoria já exige contrato                                                       |
+| D-08 | Termos de uso, limitação de responsabilidade, DPA e encarregado (Q6)                                                                                                                    | Venda a terceiros          | Parecer jurídico antes da F3                                                                                      |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-09 | Constituição do CNPJ, contador, regime e pró-labore                                                                                                                                     | F3                         | Conforme a Proposta §8                                                                                            |
+| D-09 | Removido na versão pública | — | — |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-10 | Gateway e meios de pagamento, incluindo as exigências da conta para operar no Brasil                                                                                                    | F3                         | Stripe com cartão e Pix, a confirmar                                                                              |
+| D-10 | Removido na versão pública | — | — |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-11 | Verificar na documentação do GitHub a permissão mínima para criar branch e commit, e a emissão de token de instalação com permissões e repositório restritos                            | F2                         | Fazer antes de qualquer código da F2                                                                              |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
@@ -1495,15 +1484,15 @@ São 23 itens. Os três primeiros travam o início da F1; D-11 é uma verificaç
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-16 | Faixas de repositório e tetos de custo (P-07, P-10)                                                                                                                                     | F1                         | Fixar depois da medição                                                                                           |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-17 | Registrar o Sec-Agent como ferramenta interna da consultoria, com escopo próprio, fora do motor                                                                                         | F1                         | Registro no repositório operacional                                                                               |
+| D-17 | Registrar o Sec-Agent como ferramenta interna, com escopo próprio, fora do motor                                                                                         | F1                         | Registro no repositório operacional                                                                               |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-18 | Aplicar as correções M-01 a M-08 e emitir a Proposta Comercial v1.3 com a promessa de M-09                                                                                              | Antes de enviar a proposta | Fazer nesta semana                                                                                                |
+| D-18 | Removido na versão pública | — | — |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-19 | ORM e migrações do NestJS com RLS por transação (Prisma, TypeORM, Drizzle ou SQL com Kysely)                                                                                            | F1, esqueleto              | Escolher o que permita SET LOCAL por transação e SKIP LOCKED sem contorno; prova de conceito curta antes de fixar |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-20 | Verificar no Pi: baseURL do provedor apontando para o proxy de inferência, substituição das ferramentas nativas e --tools cobrindo as ferramentas da extensão                           | F1, E02                    | Fazer na primeira semana da F1, com T-22 como prova                                                               |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
-| D-21 | Definir quais partes do pi-web entram (copiar com licença, depender do pacote ou só usar como referência) e confirmar o acoplamento ao Next.js e ao formato de sessão do Pi             | F1, console interno        | Ler o código antes de decidir; começar pelo console interno da consultoria                                        |
+| D-21 | Definir quais partes do pi-web entram (copiar com licença, depender do pacote ou só usar como referência) e confirmar o acoplamento ao Next.js e ao formato de sessão do Pi             | F1, console interno        | Ler o código antes de decidir; começar pelo console interno                                        |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |
 | D-22 | Base normativa da metodologia: confirmar o uso do Guia de Revisão de Código da OWASP (arquivado, CC BY-SA 4.0), se acrescentam-se ASVS, Top 10 e CWE, e quem escreve e revisa as skills | F1, E17                    | Estrutura do guia, texto próprio, padrões complementares; parecer sobre a licença antes de publicar uma skill     |
 | ---  | ---                                                                                                                                                                                     | ---                        | ---                                                                                                               |

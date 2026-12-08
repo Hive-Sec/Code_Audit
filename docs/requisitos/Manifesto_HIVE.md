@@ -1,5 +1,7 @@
 # Manifesto HIVE
 
+> Versão pública: conteúdo comercial e de estratégia de negócio removido para o repositório open source.
+
 Nós usamos a IA como copiloto. Você pilota a nave.
 
 ## 1. O que mudou
@@ -40,7 +42,7 @@ A HIVE existe para atacar exatamente esses gargalos, sem tirar o engenheiro do c
 
 **HIVE Code Audit:** auditoria de segurança de código-fonte com IA. Não entregamos uma lista de achados, entregamos correções: relatório com evidências e pull requests de correção, abertos em branches de segurança e sempre sujeitos à sua aprovação.
 
-**Pentest ofensivo:** um agente de pentest ofensivo, operado pela nossa equipe nas frentes de consultoria. Quem defende bem precisa saber como se ataca, e esse conhecimento alimenta tudo o que construímos. Por ser uma ferramenta de superfície ampla, ele fica separado do motor dos nossos produtos e opera apenas com escopo e autorização definidos;
+**Pentest ofensivo:** um agente de pentest ofensivo, operado pela nossa equipe. Quem defende bem precisa saber como se ataca, e esse conhecimento alimenta tudo o que construímos. Por ser uma ferramenta de superfície ampla, ele fica separado do motor dos nossos produtos e opera apenas com escopo e autorização definidos;
 
 **Pipeline de CI/CD segura (em planejamento):** estamos planejando uma pipeline de CI/CD orientada à segurança, que leva a verificação para dentro do fluxo de entrega, a cada mudança, em vez de depender de uma auditoria pontual.
 

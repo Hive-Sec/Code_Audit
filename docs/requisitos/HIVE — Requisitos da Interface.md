@@ -1,12 +1,14 @@
 ## HIVE — Requisitos da Interface
 
+> Versão pública: conteúdo comercial e de estratégia de negócio removido para o repositório open source.
+
 O ct 19, 2026 · @Ysrael
 
 ## Objetivo e escopo
 
 O console web da HIVE precisa de 43 features, agrupadas em nove áreas, e sete decisões em aberto mudam a interface. A lista parte do Projeto HIVE Code Audit v1.7 (22/09/2026) e cobre o console web (componente C1 do documento): login, repositórios, jobs, findings, pull requests, relatório e créditos.
 
-Fica fora a análise de infraestrutura e redes (RF-16, fase posterior) e o Sec-Agent, ferramenta interna da consultoria que não integra o produto.
+Fica fora a análise de infraestrutura e redes (RF-16, fase posterior) e o Sec-Agent, ferramenta interna que não integra o produto.
 
 ## Como ler as marcas:
 
@@ -29,7 +31,7 @@ O Gate 1 confirma o escopo da varredura, o Gate 2 libera a execução do job e o
 
 ## Features
 
-São 43 features em nove áreas. A fase indica quando a capacidade passa a existir no produto; a interface de autosserviço só chega na F3 (Seção 2.1), então na F1 e na F2 parte destes itens é atendida pela consultoria.
+São 43 features em nove áreas. A fase indica quando a capacidade passa a existir no produto; a interface de autosserviço só chega na F3 (Seção 2.1), então na F1 e na F2 parte destes itens é atendida pela operação da instância.
 
 ## Conta e acesso
 
@@ -136,17 +138,17 @@ São 43 features em nove áreas. A fase indica quando a capacidade passa a exist
 | 33 Histórico de jobs e relatórios, com |   | [P] | F3 |
 |   | reabertura somente leitura |   |   |
 
-## Créditos e pagamento
+## Créditos e consumo
 
 | Nº | Feature | Origem | Fase |
 | --- | --- | --- | --- |
 | 34 | Saldo de créditos visível | RF-05, RF-12 F3 |   |
-| 35 Compra e recarga por gateway de pagamento |   | RF-13, C10 | F3 |
+| 35 | Removida na versão pública | — | — |
 | 36 Histórico de consumo por job: tokens, tempo, |   | Seção 11, C9 | F3 |
 |   | volume de código, findings e pull requests |   |   |
 | 37 | Bloqueio por saldo insuficiente, com erro claro e | Seção 12 | F3 |
 |   | sem consumo silencioso |   |   |
-| 38 Histórico de pagamentos e notas fiscais por ciclo |   | [P], Seção 2.1 F3 |   |
+| 38 | Removida na versão pública | — | — |
 
 ## Confiança e segurança
 
@@ -162,18 +164,18 @@ São 43 features em nove áreas. A fase indica quando a capacidade passa a exist
 |   | cliente |   |   |
 
 
-## Interno da consultoria
+## Operação da instância
 
 | Nº | Feature | Origem | Fase |
 | --- | --- | --- | --- |
-| 43 | Painel interno para atribuir crédito manualmente e | [P], Seção 2.1 F1 |   |
-|   | acompanhar jobs de clientes |   |   |
+| 43 | Painel do operador da instância para atribuir crédito | [P] F1 |   |
+|   | manualmente e acompanhar jobs dos tenants |   |   |
 
 ## Requisitos transversais
 
 Cinco regras valem para todas as telas, qualquer que seja a feature:
 
-- 1. Só aprovação. Nenhuma tela tem campo de texto livre que chegue ao agente. As entradas permitidas são seleções estruturadas (repositório, branch, caminhos) e dados de cobrança (RF-15, RS-03).
+- 1. Só aprovação. Nenhuma tela tem campo de texto livre que chegue ao agente. As entradas permitidas são seleções estruturadas (repositório, branch, caminhos) (RF-15, RS-03).
 
 - 2. Segredos mascarados. O valor de um segredo é mascarado antes de chegar à interface: ficam os 4 primeiros e os 2 últimos caracteres (Seção 10.3).
 
@@ -213,10 +215,10 @@ Sete decisões em aberto mudam a interface. Até a equipe responder, o documento
 |   | lançamento? | “não suportada” e |   |   |
 |   |   | a validação ao |   |   |
 |   |   | conectar |   |   |
-| 6 | Quem usa o console: só | Define papéis e o | Painel interno | Seção 2.1 [P] |
-|   | o cliente final ou | painel interno | separado para a |   |
-|   | também a equipe da | (feature 43) | consultoria; sem |   |
-|   | consultoria? Há vários |   | papéis por tenant |   |
+| 6 | Quem usa o console: só | Define papéis e o | Painel interno | [P] |
+|   | o usuário final ou | painel interno | separado para o |   |
+|   | também quem opera a | (feature 43) | operador; sem |   |
+|   | instância? Há vários |   | papéis por tenant |   |
 |   | usuários por tenant, com |   |   |   |
 |   | papéis? |   |   |   |
 | 7 | Qual o idioma da | Define os textos e | Interface em | Decisão |
