@@ -36,11 +36,33 @@ export interface SemgrepFinding {
 export class SemgrepError extends Error {}
 
 /** Argumentos fechados; a opção interna de ignore depende da versão exata fixada. */
+export const SEMGREP_EXCLUDES = [
+  "node_modules",
+  ".git",
+  ".history",
+  "dist",
+  "build",
+  "coverage",
+  ".next",
+  ".nuxt",
+  ".venv",
+  "venv",
+  "__pycache__",
+  "target",
+] as const;
+
+/**
+ * Diretórios de dependência/gerados, nunca alvo da auditoria. São padrão FIXO da
+ * HIVE (não vêm do cliente), então não reabrem o vetor de supressão do KAN-94 —
+ * o `--no-git-ignore`/`--x-ignore-semgrepignore-files` continuam impedindo o
+ * cliente de esconder código próprio via .gitignore/.semgrepignore.
+ */
 export function semgrepArgs(
   root: string,
   rulesPath: string,
   reportPath: string,
 ): string[] {
+  const excludes = SEMGREP_EXCLUDES.flatMap((dir) => ["--exclude", dir]);
   return [
     "scan",
     "--config",
@@ -52,6 +74,7 @@ export function semgrepArgs(
     "off",
     "--no-git-ignore",
     "--x-ignore-semgrepignore-files",
+    ...excludes,
     "--jobs",
     "1",
     root,
@@ -98,6 +121,17 @@ function cweFrom(metadata: unknown): string | null {
   return null;
 }
 
+/** Extrai o tipo do erro do Semgrep (string ou `["PartialParsing", spans]`). */
+function errorKind(err: unknown): string {
+  if (!isObj(err)) return "unknown";
+  const t = err.type;
+  return Array.isArray(t)
+    ? String(t[0])
+    : typeof t === "string"
+      ? t
+      : "unknown";
+}
+
 /** Converte JSON do Semgrep, recusando relatórios parciais e caminhos fora do escopo. */
 export function normalizeSemgrep(raw: unknown, root: string): SemgrepFinding[] {
   if (
@@ -107,8 +141,12 @@ export function normalizeSemgrep(raw: unknown, root: string): SemgrepFinding[] {
   ) {
     throw new SemgrepError("invalid report");
   }
-  if (raw.errors.length > 0)
-    throw new SemgrepError("Semgrep reported scan errors");
+  // "PartialParsing" é aviso do parser: o arquivo ainda foi varrido, só um trecho
+  // (ex.: `import("typebox").Static<T>` válido) não fechou no tree-sitter. Não é
+  // falha de cobertura de segurança — não derruba o scan. Erro duro (Syntax error
+  // etc.) continua fatal, falha fechada.
+  const fatal = raw.errors.filter((e) => errorKind(e) !== "PartialParsing");
+  if (fatal.length > 0) throw new SemgrepError("Semgrep reported scan errors");
   return raw.results.map((item) => {
     if (
       !isObj(item) ||

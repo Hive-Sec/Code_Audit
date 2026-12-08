@@ -190,8 +190,14 @@ export async function runOsv(
     const code = await proc.exited;
     clearTimeout(timer);
     if (timedOut) throw new OsvError("OSV-Scanner timed out");
-    // 0 = sem achados, 1 = achados, 128 = nenhum pacote encontrado
+    // 0 = sem achados, 1 = achados, 128 = nenhum pacote encontrado,
+    // 127 = base offline ausente para o ecossistema detectado.
     if (code === 128) return [];
+    if (code === 127) {
+      throw new OsvError(
+        "OSV-Scanner offline database is missing for this ecosystem; download it first: osv-scanner scan source --offline-vulnerabilities --download-offline-databases <dir>",
+      );
+    }
     if (code !== 0 && code !== 1) {
       throw new OsvError(`OSV-Scanner exited with code ${code}`);
     }

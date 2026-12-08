@@ -609,4 +609,8 @@ rules:
         - "**/*.mdx"
         - "**/*.rst"
         - "**/*.txt"
-    pattern-regex: '\b(eval|exec)\s*\('
+        - "**/*.yml"
+        - "**/*.yaml"
+    # (?<!\.) nao casa .exec()/.eval() (metodo); yml/yaml ficam fora para o
+    # arquivo de regras nao acionar a si mesmo. Pega eval(/exec( como execucao.
+    pattern-regex: '(?<!\.)\b(eval|exec)\s*\('

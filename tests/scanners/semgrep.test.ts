@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  SEMGREP_EXCLUDES,
   SEMGREP_VERSION,
   SemgrepError,
   type SemgrepRuntime,
@@ -83,22 +84,28 @@ const result = (over: SemgrepJsonOverrides = {}): SemgrepJsonResult => ({
 describe("semgrepArgs", () => {
   test("uses only the fixed local config and disables metrics/gitignore", () => {
     const args = semgrepArgs("/tree", "/work/rules.yml", "/work/report.json");
-    expect(args).toEqual([
-      "scan",
-      "--config",
-      "/work/rules.yml",
-      "--json",
-      "--output",
-      "/work/report.json",
-      "--metrics",
-      "off",
-      "--no-git-ignore",
-      "--x-ignore-semgrepignore-files",
-      "--jobs",
-      "1",
-      "/tree",
-    ]);
+    expect(args[0]).toBe("scan");
+    expect(args[args.indexOf("--config") + 1]).toBe("/work/rules.yml");
+    expect(args[args.indexOf("--output") + 1]).toBe("/work/report.json");
+    expect(args[args.indexOf("--metrics") + 1]).toBe("off");
+    expect(args).toContain("--no-git-ignore");
+    expect(args).toContain("--x-ignore-semgrepignore-files");
+    expect(args[args.indexOf("--jobs") + 1]).toBe("1");
+    expect(args[args.length - 1]).toBe("/tree");
     expect(args).not.toContain("--config=auto");
+  });
+
+  test("excludes vendored and generated directories by default", () => {
+    const args = semgrepArgs("/tree", "/work/rules.yml", "/work/report.json");
+    for (const dir of SEMGREP_EXCLUDES) {
+      const i = args.indexOf(dir);
+      expect(i).toBeGreaterThan(-1);
+      expect(args[i - 1]).toBe("--exclude");
+    }
+    // a raiz vem depois das exclusões
+    expect(args.indexOf("/tree")).toBeGreaterThan(
+      args.indexOf(SEMGREP_EXCLUDES[0] as string),
+    );
   });
 });
 
@@ -158,6 +165,25 @@ describe("normalizeSemgrep", () => {
         "/t",
       ),
     ).toThrow(SemgrepError);
+  });
+
+  test("ignores PartialParsing warnings but keeps hard errors fatal", () => {
+    // aviso do parser (arquivo ainda varrido): não derruba o scan
+    const partial = normalizeSemgrep(
+      {
+        results: [result()],
+        errors: [{ type: ["PartialParsing", []], level: "warn" }],
+      },
+      "/t",
+    );
+    expect(partial).toHaveLength(1);
+    // erro duro continua derrubando
+    expect(() =>
+      normalizeSemgrep(
+        { results: [], errors: [{ type: "Syntax error", level: "error" }] },
+        "/t",
+      ),
+    ).toThrow("Semgrep reported scan errors");
   });
 });
 
@@ -220,6 +246,7 @@ describe.skipIf(!Bun.which(SEMGREP_BIN))(
           "function safe(req) { element.textContent = req.query.value; }\n",
         "src/legacy.sh": 'eval "$INPUT"\n',
         "src/legacy.unknown": "eval(input)\n",
+        "src/legacy.exec.mjs": "const m = /x/.exec(str);\n",
       };
       for (const [path, source] of Object.entries(fixtures)) {
         writeFileSync(join(tree, path), source);
@@ -254,6 +281,12 @@ describe.skipIf(!Bun.which(SEMGREP_BIN))(
             .map((finding) => finding.ruleId),
         ).toContain(ruleId);
       }
+      // regressão: .exec() de RegExp não é execução dinâmica
+      expect(
+        findings
+          .filter((finding) => finding.file === "src/legacy.exec.mjs")
+          .map((finding) => finding.ruleId),
+      ).not.toContain("hive.web.a05-2025.generic.dynamic-evaluation");
       for (const ruleId of [
         "hive.web.a05-2025.asvs-v1.javascript.sql-injection",
         "hive.web.a05-2025.asvs-v1-v3.javascript.dom-xss",
