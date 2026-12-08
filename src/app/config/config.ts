@@ -5,18 +5,31 @@ export const CONFIG = Symbol("CONFIG");
 export interface AppConfig {
   port: number;
   databaseUrl: string;
-  githubWebhookSecret: string;
+  /**
+   * Integração GitHub opcional (KAN-111, D-26): desligada por padrão. Só com
+   * `HIVE_GITHUB_ENABLED=true` as variáveis GITHUB_* são exigidas; desligada,
+   * os campos abaixo ficam `null`.
+   */
+  githubEnabled: boolean;
+  githubWebhookSecret: string | null;
   /** Id numérico da GitHub App (RF-REP-01, KAN-43). */
-  githubAppId: string;
+  githubAppId: string | null;
   /** Chave privada RSA da App, PEM completo (com as quebras de linha). */
-  githubAppPrivateKey: string;
+  githubAppPrivateKey: string | null;
   /** Chave mestra da evidência curta (RN-32), 64 caracteres hex. */
   evidenceMasterKey: string;
-  /** API do runtime (seção 8.3): gRPC sobre HTTP/2, só com certificado de cliente. */
+  /**
+   * API do runtime (seção 8.3): gRPC sobre HTTP/2, só com certificado de
+   * cliente. Opcional (KAN-111): só sobe com `HIVE_RUNTIME_GRPC_ENABLED=true`;
+   * desligada, os caminhos TLS ficam `null`.
+   */
+  runtimeGrpcEnabled: boolean;
   runtimePort: number;
-  runtimeTlsCert: string;
-  runtimeTlsKey: string;
-  runtimeTlsCa: string;
+  runtimeTlsCert: string | null;
+  runtimeTlsKey: string | null;
+  runtimeTlsCa: string | null;
+  /** Diretório base dos projetos locais (KAN-111): cada subdiretório é um projeto. */
+  projectsDir: string;
   /** Autenticação local (KAN-75): aplicadas só na primeira inicialização. */
   adminUser: string;
   adminPassword: string;
@@ -40,6 +53,20 @@ function required(
   return value;
 }
 
+/** Flag booleana estrita: só "true"/"false"; ausente ou vazia vale o padrão. */
+function flag(
+  value: string | undefined,
+  name: string,
+  fallback: boolean,
+  problems: string[],
+): boolean {
+  if (value === undefined || value === "") return fallback;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  problems.push(`${name} must be "true" or "false"`);
+  return fallback;
+}
+
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
 ): AppConfig {
@@ -48,11 +75,6 @@ export function loadConfig(
   const databaseUrl = env.DATABASE_URL ?? "";
   if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
     problems.push("DATABASE_URL must be a postgres:// URL");
-  }
-
-  const githubWebhookSecret = env.GITHUB_WEBHOOK_SECRET ?? "";
-  if (githubWebhookSecret.length < 16) {
-    problems.push("GITHUB_WEBHOOK_SECRET must have at least 16 characters");
   }
 
   const port = Number(env.PORT ?? 3000);
@@ -67,39 +89,65 @@ export function loadConfig(
     problems.push("EVIDENCE_MASTER_KEY must be 64 hex characters");
   }
 
-  const githubAppId = env.GITHUB_APP_ID ?? "";
-  if (!/^\d+$/.test(githubAppId)) {
-    problems.push("GITHUB_APP_ID must be numeric");
+  // KAN-111: GitHub é integração opcional; desligado, nada de GITHUB_* é lido.
+  const githubEnabled = flag(
+    env.HIVE_GITHUB_ENABLED,
+    "HIVE_GITHUB_ENABLED",
+    false,
+    problems,
+  );
+  let githubWebhookSecret: string | null = null;
+  let githubAppId: string | null = null;
+  let githubAppPrivateKey: string | null = null;
+  if (githubEnabled) {
+    githubWebhookSecret = env.GITHUB_WEBHOOK_SECRET ?? "";
+    if (githubWebhookSecret.length < 16) {
+      problems.push("GITHUB_WEBHOOK_SECRET must have at least 16 characters");
+    }
+    githubAppId = env.GITHUB_APP_ID ?? "";
+    if (!/^\d+$/.test(githubAppId)) {
+      problems.push("GITHUB_APP_ID must be numeric");
+    }
+    githubAppPrivateKey = env.GITHUB_APP_PRIVATE_KEY ?? "";
+    if (
+      !githubAppPrivateKey.includes("BEGIN") ||
+      !githubAppPrivateKey.includes("PRIVATE KEY")
+    ) {
+      problems.push("GITHUB_APP_PRIVATE_KEY must be a PEM private key");
+    }
   }
 
-  const githubAppPrivateKey = env.GITHUB_APP_PRIVATE_KEY ?? "";
-  if (
-    !githubAppPrivateKey.includes("BEGIN") ||
-    !githubAppPrivateKey.includes("PRIVATE KEY")
-  ) {
-    problems.push("GITHUB_APP_PRIVATE_KEY must be a PEM private key");
-  }
-
-  // mTLS obrigatório: sem certificado de cliente a rota do runtime não sobe.
+  // KAN-111: a API do runtime (gRPC) é opcional. Ligada, o mTLS continua
+  // obrigatório: sem certificado de cliente a rota do runtime não sobe.
+  const runtimeGrpcEnabled = flag(
+    env.HIVE_RUNTIME_GRPC_ENABLED,
+    "HIVE_RUNTIME_GRPC_ENABLED",
+    false,
+    problems,
+  );
   const runtimePort = Number(env.RUNTIME_PORT ?? 50051);
-  if (
-    !Number.isInteger(runtimePort) ||
-    runtimePort < 1 ||
-    runtimePort > 65535
-  ) {
-    problems.push("RUNTIME_PORT must be an integer between 1 and 65535");
+  let runtimeTlsCert: string | null = null;
+  let runtimeTlsKey: string | null = null;
+  let runtimeTlsCa: string | null = null;
+  if (runtimeGrpcEnabled) {
+    if (
+      !Number.isInteger(runtimePort) ||
+      runtimePort < 1 ||
+      runtimePort > 65535
+    ) {
+      problems.push("RUNTIME_PORT must be an integer between 1 and 65535");
+    }
+    runtimeTlsCert = required(
+      env.RUNTIME_TLS_CERT,
+      "RUNTIME_TLS_CERT",
+      problems,
+    );
+    runtimeTlsKey = required(env.RUNTIME_TLS_KEY, "RUNTIME_TLS_KEY", problems);
+    runtimeTlsCa = required(env.RUNTIME_TLS_CA, "RUNTIME_TLS_CA", problems);
   }
-  const runtimeTlsCert = required(
-    env.RUNTIME_TLS_CERT,
-    "RUNTIME_TLS_CERT",
-    problems,
-  );
-  const runtimeTlsKey = required(
-    env.RUNTIME_TLS_KEY,
-    "RUNTIME_TLS_KEY",
-    problems,
-  );
-  const runtimeTlsCa = required(env.RUNTIME_TLS_CA, "RUNTIME_TLS_CA", problems);
+
+  // KAN-111: código auditado vem de diretório do host montado só leitura.
+  const projectsDir = env.HIVE_PROJECTS_DIR || "/projects";
 
   // KAN-75: nada aqui é obrigatório; os padrões seguem o Grafana (admin/admin).
   const adminUser = env.HIVE_ADMIN_USER || "admin";
@@ -115,14 +163,17 @@ export function loadConfig(
   return {
     port,
     databaseUrl,
+    githubEnabled,
     githubWebhookSecret,
     githubAppId,
     githubAppPrivateKey,
     evidenceMasterKey,
+    runtimeGrpcEnabled,
     runtimePort,
     runtimeTlsCert,
     runtimeTlsKey,
     runtimeTlsCa,
+    projectsDir,
     adminUser,
     adminPassword,
     adminPasswordFile,

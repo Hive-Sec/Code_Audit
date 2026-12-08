@@ -15,6 +15,7 @@ import { ConfigModule } from "./config/config.module";
 import { DatabaseModule } from "./database/database.module";
 import { HealthController } from "./health/health.controller";
 import { JobsController } from "./jobs/jobs.controller";
+import { ProjectsController } from "./projects/projects.controller";
 import { WebhooksController } from "./webhooks/webhooks.controller";
 
 @Module({})
@@ -30,6 +31,7 @@ export class AppModule implements NestModule {
         AuthController,
         MeController,
         UsersController,
+        ProjectsController,
       ],
       providers: [LocalAuthService],
     };
@@ -39,6 +41,11 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
       .apply(securityHeaders)
-      .forRoutes(AuthController, MeController, UsersController);
+      .forRoutes(
+        AuthController,
+        MeController,
+        UsersController,
+        ProjectsController,
+      );
   }
 }
