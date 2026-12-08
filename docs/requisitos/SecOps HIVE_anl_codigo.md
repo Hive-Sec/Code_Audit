@@ -1,4 +1,4 @@
-
+> Versão pública: conteúdo comercial e de estratégia de negócio removido para o repositório open source.
 
 # PROJETO HIVE CODE AUDIT
 
@@ -12,7 +12,7 @@ Versão 1.7  stack: Bun no motor e no SaaS, AdonisJS no SaaS
 
 Aracaju/SE — Brasil
 
-*Classificação: Confidencial — documento de uso interno da equipe HIVE.*
+*Classificação: Pública (versão higienizada para o repositório open source).*
 
 # **Controle do Documento**
 
@@ -21,11 +21,11 @@ Aracaju/SE — Brasil
 | Título | Projeto HIVE Code Audit — Análise de Segurança de Código-Fonte |
 | Versão | 1.7 |
 | Data de emissão | 22 de setembro de 2026 |
-| Origem | Conversa interna da equipe HIVE, 22/09/2026, 15h49–15h57; decisão de integração com ferramentas de auditoria open source: gitleaks (MIT) como scanner de segredos da Fase 1, ao lado do Trivy e do OSV-Scanner (dependências, configurações e licenças); decisão de produto de 27/09/2026: duas frentes de contratação (SaaS como carro-chefe e consultoria privada como via de abertura) sobre o mesmo motor, batizado provisoriamente HIVE Code Review Agent; decisão de engenharia de 27/09/2026: o motor do produto é extensão própria do harness, com catálogo de ferramentas restrito à leitura de código e à análise estática, sem toolkit ofensivo; decisão de arquitetura de 27/09/2026: o motor do produto é fork próprio do Pi, com extensão própria de revisão de código e análise estática, e o Sec-Agent ofensivo permanece ferramenta interna da consultoria |
-| Elaboração | Ysrael de Jesus Sacramento — Engenheiro de Software, área 09 (Engenharia e Automação) |
-| Classificação | Confidencial — uso interno |
-| Situação | Para aprovação da equipe |
-| Documentos-base | captura-requisitos.md; documento-projeto.md (pasta de trabalho SecOps); scan/check\_gitleaks.py (verificação automatizada da camada de varredura); Proposta Comercial — HIVE Code Audit (pasta SecOps, documentos/hive-code-audit) |
+| Origem | Conversa interna da equipe HIVE, 22/09/2026, 15h49–15h57; decisão de integração com ferramentas de auditoria open source: gitleaks (MIT) como scanner de segredos da Fase 1, ao lado do Trivy e do OSV-Scanner (dependências, configurações e licenças); decisão de produto de 27/09/2026: motor batizado provisoriamente HIVE Code Review Agent; decisão de engenharia de 27/09/2026: o motor do produto é extensão própria do harness, com catálogo de ferramentas restrito à leitura de código e à análise estática, sem toolkit ofensivo; decisão de arquitetura de 27/09/2026: o motor do produto é fork próprio do Pi, com extensão própria de revisão de código e análise estática, e o Sec-Agent ofensivo permanece ferramenta interna |
+| Elaboração | Equipe HIVE |
+| Classificação | Pública (versão higienizada para o repositório open source) |
+| Situação | Aprovado internamente pela equipe HIVE |
+| Documentos-base | captura-requisitos.md; documento-projeto.md (pasta de trabalho SecOps); scan/check\_gitleaks.py (verificação automatizada da camada de varredura) |
 | Idioma | Português (documento interno); entregáveis ao cliente no idioma do cliente |
 
 ## **Histórico de Revisões**
@@ -36,9 +36,9 @@ Aracaju/SE — Brasil
 | 1.1 | 22/09/2026 | Inclusão do requisito RS-07 (conformidade de licença de terceiros); decisão do Trivy como scanner base da Fase 1; nova seção de integração com ferramentas open source e seus limites de licença; proposta de system prompt do agente de auditoria; revisão da questão Q4. |
 | 1.2 | 22/09/2026 | Inclusão do OSV-Scanner como segundo scanner base, ao lado do Trivy; registro da arquitetura de execução sem rede (modo offline), com bases de vulnerabilidade pré-carregadas; atualização dos requisitos de teste, dos critérios de aceite e da questão Q4. |
 | 1.3 | 22/09/2026 | Inclusão do gitleaks (licença MIT) como scanner de segredos da Fase 1, integrado por linha de comando com consumo da saída JSON. Registro de que o SARIF do gitleaks não serve como contrato de integração — não preenche severidade e não garante redação consistente do segredo —, da obrigatoriedade de mascarar a evidência na origem e da decisão de varrer a árvore de trabalho (--no-git), sem histórico do Git. Automação de verificação criada em scan/check\_gitleaks.py. Atualização das Seções 9, 10.2, 12, 15 (Q4), 16 e do Anexo B. |
-| 1.4 | 27/09/2026 | Registro das duas frentes de negócio — SaaS como carro-chefe e consultoria privada como via de abertura — e da decisão de construir a linha de auditoria de código como fork próprio do harness, sob o nome provisório HIVE Code Review Agent, distinta do Sec-Agent. Registro de que a ordem comercial não coincide com a ordem técnica (a consultoria pode operar desde a Fase 1\) e de que a constituição do CNPJ passa a ser pré-requisito da Fase 3\. Atualização das Seções 2 (novas 2.1 e 2.2), 9, 13, 17 e do Anexo B. |
+| 1.4 | 27/09/2026 | Registro da decisão de construir a linha de auditoria de código como fork próprio do harness, sob o nome provisório HIVE Code Review Agent, distinta do Sec-Agent. Atualização das Seções 2 (novas 2.1 e 2.2), 9, 13, 17 e do Anexo B. |
 | 1.5 | 27/09/2026 | Registro de que o motor do produto é desenvolvido como extensão própria do harness, expondo as ferramentas de análise estática e o system prompt do agente de auditoria, e de que nenhum toolkit ofensivo é embarcado nele: o Sec-Agent é agente de cibersegurança com foco em infraestrutura e superfície de ferramentas maior do que o trabalho de análise de código exige, o que caracteriza risco operacional de saída de escopo. Inclusão do requisito RS-08 (sugestão da engenharia, sujeita a aprovação). Atualização das Seções 2.2, 5, 9, 17 e do Anexo B. |
-| 1.6 | 27/09/2026 | Registro da decisão de arquitetura de 27/09/2026: o motor do produto é fork próprio do Pi (repositório upstream earendil-works/pi), no qual a HIVE adiciona extensão própria com as skills de revisão de código e a análise estática em busca de vulnerabilidades. A extensão é escrita do zero sobre o harness — trabalho que a equipe já domina —, e não herdada do fork ofensivo. Registro de que o Sec-Agent permanece ferramenta de uso interno da consultoria, como solução alternativa, fora do produto e fora do motor. Este registro substitui o da versão 1.5, que descrevia o motor como extensão do fork ofensivo. Atualização das Seções 2.2, 3, 5 (RS-08), 9, 13, 17 e do Anexo B. |
+| 1.6 | 27/09/2026 | Registro da decisão de arquitetura de 27/09/2026: o motor do produto é fork próprio do Pi (repositório upstream earendil-works/pi), no qual a HIVE adiciona extensão própria com as skills de revisão de código e a análise estática em busca de vulnerabilidades. A extensão é escrita do zero sobre o harness — trabalho que a equipe já domina —, e não herdada do fork ofensivo. Registro de que o Sec-Agent permanece ferramenta de uso interno, como solução alternativa, fora do produto e fora do motor. Este registro substitui o da versão 1.5, que descrevia o motor como extensão do fork ofensivo. Atualização das Seções 2.2, 3, 5 (RS-08), 9, 13, 17 e do Anexo B. |
 | 1.7 | 27/09/2026 | Registro da decisão de stack de 27/09/2026 (equipe técnica Ysrael e Kaender): runtime do motor de revisão de código em Bun e SaaS em AdonisJS com Bun como runtime. Rust e a reimplementação do harness como port do Pi foram avaliados e descartados por custo de manutenção. Registrado o ponto de atenção verificado em fonte de que o AdonisJS v7 é projetado e testado para Node.js e não tem suporte oficial ao Bun (discussão adonisjs\#5112), com o risco correspondente na matriz. Atualização das Seções 7, 10.5 (nova), 13, 15 (Q10), 16 e do Anexo B. |
 
 # **Sumário**
@@ -51,11 +51,11 @@ Este documento consolida a captura de requisitos e a definição de projeto do P
 
 O documento tem três finalidades: registrar formalmente os requisitos levantados pela equipe, fixar as decisões de arquitetura e segurança já tomadas, e explicitar as decisões ainda pendentes que impedem o início da implementação.
 
-*Regra de conteúdo: nenhum requisito, preço, achado ou decisão foi inventado. Todo requisito está associado à mensagem de origem (Anexo A). Toda proposição da ferramenta de IA está identificada como sugestão sujeita a aprovação da equipe.*
+*Regra de conteúdo: nenhum requisito, achado ou decisão foi inventado. Todo requisito está associado à mensagem de origem (Anexo A). Toda proposição da ferramenta de IA está identificada como sugestão sujeita a aprovação da equipe.*
 
 # **2\. Objetivo do Produto**
 
-O produto entrega auditoria de segurança de código-fonte assistida por IA, cobrada por créditos, com resultado composto por relatório e por pull requests de correção abertas automaticamente em branches de segurança. A entrada no mercado dá-se por esta frente, conforme decisão da equipe registrada em 22/09/2026.
+O produto entrega auditoria de segurança de código-fonte assistida por IA, medida por créditos, com resultado composto por relatório e por pull requests de correção abertas automaticamente em branches de segurança.
 
 O diferencial do produto não é a varredura em si — ferramentas de análise estática são commodity —, e sim a correção entregue de forma revisável e o relatório associado. O produto materializa o princípio já praticado na HIVE de que a remediação faz parte do serviço: não se entregam achados, entregam-se correções.
 
@@ -63,14 +63,7 @@ A análise de infraestrutura e redes é a fase seguinte do produto e está fora 
 
 ## **2.1 Frentes de negócio**
 
-Duas frentes de contratação sobre o mesmo motor, decididas pela equipe em 27/09/2026:
-
-* Assinatura da plataforma (SaaS) — carro-chefe: console de autosserviço, com conexão do repositório pelo cliente, disparo de varredura, findings e correção por créditos. É a Fase 3 do faseamento (Seção 13);  
-* Consultoria privada — frente de abertura: serviço conduzido pela HIVE sobre o mesmo motor, para repositório sob NDA, código legado e auditoria pontual com prazo. É a via que permite faturar e validar preço antes de existir autosserviço.
-
-Consequência para o faseamento: a frente de consultoria pode operar desde a Fase 1, com crédito atribuído manualmente; o SaaS só existe a partir da Fase 3\. A ordem comercial, portanto, não coincide com a ordem técnica — a empresa fatura antes de ter plataforma de autosserviço.
-
-Consequência para a pessoa jurídica: a frente de consultoria pode ser prestada na pessoa física, e a cobrança por assinatura exige CNPJ constituído — NFS-e a cada ciclo, contrato de adesão e limitação de responsabilidade (tratado na proposta comercial, Seção 8). A constituição do CNPJ passa a ser pré-requisito da Fase 3, e não da Fase 1\.
+Seção removida na versão pública.
 
 ## **2.2 Motor do produto: HIVE Code Review Agent**
 
@@ -78,7 +71,7 @@ O produto não começa de zero. A HIVE já opera o Sec-Agent, fork do harness de
 
 Decisão de arquitetura de 27/09/2026: o motor do produto é um fork próprio do Pi, distinto do Sec-Agent, no qual a HIVE adiciona extensão própria com as skills de revisão de código e a análise estática de código em busca de vulnerabilidades. Fork novo recebe extensão nova: as regras de análise estática e o fluxo de revisão são escritos do zero sobre o harness, e não herdados do fork ofensivo. É trabalho que a equipe já domina — há experiência acumulada na escrita de extensões do harness — e mantém intacta a árvore do Sec-Agent, que segue evoluindo como ferramenta de operações.
 
-O Sec-Agent permanece ferramenta de uso interno da consultoria, como solução alternativa ao motor do produto — não integra o produto SaaS, não é ofertado ao cliente e não é sua base técnica. A razão é operacional: a superfície de ferramentas que ele carrega — exploração, pós-exploração, interação com C2 e varredura de infraestrutura — é maior do que a análise de código pede, e reusá-lo aqui representa risco de saída de escopo. O insumo do produto é código de terceiro, não confiável por definição, em ambiente multiusuário. O catálogo do motor é fechado e enxuto: leitura de código, as ferramentas de análise estática da Seção 10.3 (gitleaks, Trivy e OSV-Scanner) acionadas por linha de comando, as skills de revisão de código e o system prompt do agente de auditoria da Seção 10.4. Nenhuma ferramenta ofensiva integra o motor — nem herdada, nem desabilitada por padrão, nem habilitável por configuração de cliente. A redução do catálogo é o controle de segurança, não limitação provisória.
+O Sec-Agent permanece ferramenta de uso interno, como solução alternativa ao motor do produto — não integra o produto SaaS, não é ofertado ao cliente e não é sua base técnica. A razão é operacional: a superfície de ferramentas que ele carrega — exploração, pós-exploração, interação com C2 e varredura de infraestrutura — é maior do que a análise de código pede, e reusá-lo aqui representa risco de saída de escopo. O insumo do produto é código de terceiro, não confiável por definição, em ambiente multiusuário. O catálogo do motor é fechado e enxuto: leitura de código, as ferramentas de análise estática da Seção 10.3 (gitleaks, Trivy e OSV-Scanner) acionadas por linha de comando, as skills de revisão de código e o system prompt do agente de auditoria da Seção 10.4. Nenhuma ferramenta ofensiva integra o motor — nem herdada, nem desabilitada por padrão, nem habilitável por configuração de cliente. A redução do catálogo é o controle de segurança, não limitação provisória.
 
 # **3\. Escopo e Limites**
 
@@ -88,15 +81,14 @@ O Sec-Agent permanece ferramenta de uso interno da consultoria, como solução a
 * Uso combinado de ferramentas de varredura e de análise do agente de IA em pontos críticos;  
 * Relatório de resultado, com evidências e classificação de severidade;  
 * Abertura automática de pull requests com correção, em branches de segurança;  
-* Autenticação, cobrança por créditos, sistema de pagamento, multitenancy e isolamento por sandbox.  
+* Autenticação, medição por créditos, multitenancy e isolamento por sandbox.  
 * Motor próprio: fork do Pi com extensão de revisão de código e de análise estática em busca de vulnerabilidades;
 
 **Fora do escopo desta versão:**
 
 * Análise de infraestrutura e redes (fase posterior, com modelo de autorização próprio);  
 * Prestação de serviço de pentest tradicional, que permanece nas áreas operacionais existentes;  
-* Definição de preço ao cliente final, que depende da unidade de crédito (questão Q3) e da medição real de custo de execução.  
-* Uso do Sec-Agent (toolkit ofensivo) como motor do produto: permanece ferramenta interna da consultoria, em uso alternativo, com escopo e autorização próprios;
+* Uso do Sec-Agent (toolkit ofensivo) como motor do produto: permanece ferramenta interna, em uso alternativo, com escopo e autorização próprios;
 
 # **4\. Requisitos Funcionais**
 
@@ -173,7 +165,7 @@ A escolha define a arquitetura completa do produto, o custo unitário de operaç
 
 | Camada | Situação | Onde |
 | :---- | :---- | :---- |
-| Agente com toolkit de segurança (23 ferramentas) | Existente | Sec-Agent, extensão security; ferramenta interna da consultoria, fora do motor do produto |
+| Agente com toolkit de segurança (23 ferramentas) | Existente | Sec-Agent, extensão security; ferramenta interna, fora do motor do produto |
 | Findings com CVSS, evidência e geração de relatório | Existente | Ferramentas finding\_create, evidence\_manage, report\_generate; exportação SARIF |
 | Auditoria por execução em formato JSONL | Existente | Configuração de audit log do Sec-Agent |
 | Escopo aplicado pelo runtime, e não pelo modelo | Existente | Allow/deny-list de alvos (checkTargetScope) |
@@ -334,9 +326,7 @@ confianca baixa, nunca afirmacao.
 
 # **11\. Modelo de Créditos e Pagamento**
 
-O crédito deve representar o custo real de execução — token de modelo, tempo de runner e volume de código analisado —, sob pena de o produto operar no prejuízo nos clientes de maior consumo. A unidade de crédito ainda não está definida (questão Q3).
-
-Independentemente da unidade escolhida, a medição precisa capturar, desde a primeira fase: tokens de entrada e saída, duração do job, volume de código analisado e quantidade de achados e de pull requests abertas.
+Seção removida na versão pública.
 
 # **12\. Estratégia de Testes**
 
@@ -355,14 +345,14 @@ Independentemente da unidade escolhida, a medição precisa capturar, desde a pr
 
 | Fase | Entrega | Critério de saída |
 | :---- | :---- | :---- |
-| F0 | Decisões de arquitetura e de modelo de cobrança É a fase que habilita a frente de consultoria privada (Seção 2.1). | Questões Q1, Q2 e Q3 respondidas e registradas; Q4 e Q5 aprovadas |
+| F0 | Decisões de arquitetura e de modelo de créditos | Questões Q1, Q2 e Q3 respondidas e registradas; Q4 e Q5 aprovadas |
 | F1 | Motor do produto: um repositório, multitenancy, sandbox, varredura, análise, findings e relatório, sem pagamento (crédito atribuído manualmente) Entrega também o motor: fork próprio do Pi com a extensão de revisão de código e análise estática. Stack definida: Bun no motor e no SaaS, AdonisJS no SaaS (ponto de atenção na Seção 10.5). | Testes de ponta a ponta e de injeção aprovados; relatório emitido com evidência |
-| F2 | Pull request automática com ponto de aprovação É a fase que cria a frente SaaS, carro-chefe do produto. | PR aberta a partir de finding, com teste de injeção aprovado |
+| F2 | Pull request automática com ponto de aprovação | PR aberta a partir de finding, com teste de injeção aprovado |
 | F3 | Créditos medidos, gateway de pagamento e console de autosserviço | Usuário real contrata, executa e recebe; débito conferente com o consumo medido |
 | F4 | Ampliação de tecnologias e ferramentas, relatório de compliance e política de retenção | Conforme decisão de Q1 |
 | F5 | Análise de infraestrutura e redes | Reaproveitamento do modelo de escopo da área de operações de segurança |
 
-A Fase 1 não inclui pagamento por decisão deliberada: a atribuição manual de crédito permite validar a economia do produto antes da existência de checkout — e é essa mesma atribuição manual que sustenta a frente de consultoria privada. Decisão de 27/09/2026: a ordem comercial não coincide com a ordem técnica, porque a consultoria pode ser vendida desde a Fase 1; o registro não altera o critério de saída de nenhuma fase.
+A Fase 1 não inclui pagamento por decisão deliberada: a atribuição manual de crédito permite validar a economia do produto antes da existência de checkout.
 
 # **14\. Critérios de Aceite (Fases 1 a 3\)**
 
@@ -382,10 +372,10 @@ A Fase 1 não inclui pagamento por decisão deliberada: a atribuição manual de
 | :---- | :---- | :---- |
 | Q1 | O que significa, na prática, a criptografia de sessão declarada, diante da necessidade de o agente ler o código? | Fase 1 |
 | Q2 | A abertura de pull request é automática sem revisão, ou existe ponto de aprovação obrigatório? Há divergência entre as mensagens de 15h51 e 15h57. | Fase 2 |
-| Q3 | Qual a unidade de crédito: por repositório, por volume de código, por token, por varredura ou por pull request? | Fase 1 e precificação |
+| Q3 | Qual a unidade de crédito: por repositório, por volume de código, por token, por varredura ou por pull request? | Fase 1 |
 | Q4 | gitleaks está adotado para segredos, e Trivy e OSV-Scanner para dependências, configurações incorretas e licenças — todos com licença compatível com oferta SaaS. Permanece aberto qual complemento cobrirá padrões de código próprio (análise de fluxo entre funções) na Fase 4, sob licença igualmente compatível: o Semgrep Rules License, o Opengrep e o CodeQL estão descartados por licença (ver Seção 10.3). | Fase 1 |
 | Q5 | Quais tecnologias serão suportadas no lançamento? Limitar o escopo eleva a qualidade e reduz o custo. | Fase 1 |
-| Q6 | A quem cabe a responsabilidade jurídica por correção indevida aplicada em código de cliente? Exige termos de uso, limitação de responsabilidade e tratamento de dados. | Antes da venda a terceiros |
+| Q6 | A quem cabe a responsabilidade jurídica por correção indevida aplicada em código de cliente? Exige termos de uso, limitação de responsabilidade e tratamento de dados. | Antes do uso por terceiros |
 | Q7 | Quais permissões mínimas a integração GitHub deve solicitar? Sugestão: leitura de conteúdo e escrita de pull request, instalada por repositório. | Fase 1 |
 | Q8 | Em que fase entra a análise de infraestrutura e redes, cujo modelo de autorização é distinto por envolver alvo ativo? | Fase 5 |
 | Q9 | Qual o idioma do system prompt e o nível de autonomia do agente no modo correção? Ver Seção 10.4. | Fase 1 e Fase 2 |
@@ -397,10 +387,8 @@ A Fase 1 não inclui pagamento por decisão deliberada: a atribuição manual de
 | :---- | :---- | :---- |
 | Prompt injection no código-fonte analisado | Agente atuando contra o próprio sistema | Escopo aplicado pelo runtime, superfície de acionamento fechada, sandbox sem credenciais, teste de injeção obrigatório |
 | Correção proposta incorreta no repositório do cliente | Dano a terceiro e exposição jurídica | PR sempre revisável, vedação a merge automático, instrumentos contratuais da área de contratos |
-| Custo de modelo por job acima da receita | Prejuízo por cliente | Medição desde a Fase 1 e crédito atrelado ao custo real |
 | Volume de falsos positivos | Ruído e perda de confiança | Triagem obrigatória antes da conversão em finding |
-| Promessa de não acesso ao código insustentável | Perda do principal argumento comercial | Resolução da questão Q1 antes da venda |
-| Concorrência de varredura comoditizada | Diluição do diferencial | Concentrar a proposta na correção entregue e no relatório |
+| Promessa de não acesso ao código insustentável | Perda de confiança na promessa de confidencialidade | Resolução da questão Q1 antes do uso por terceiros |
 | Segredo do cliente exposto em relatório, evidência ou log | Vazamento de credencial do cliente e responsabilização do produto | Evidência de segredo mascarada na origem pelo normalizador; valor em claro vedado no system prompt (Seção 10.4) e nunca reproduzido no relatório |
 | AdonisJS executado em Bun sem suporte oficial do framework | Retrabalho ou migração forçada de runtime depois de o SaaS estar em produção | Isolar as dependências do framework das do motor; manter Node 24 como caminho alternativo verificável; exercitar os dois runtimes em integração contínua; reconferir a decisão antes da Fase 3 (ver Seção 10.5) |
 
@@ -415,32 +403,18 @@ A Fase 1 não inclui pagamento por decisão deliberada: a atribuição manual de
 14. Criar o inventário de licenças de terceiros exigido por RS-07 e incluí-lo na verificação de atualização de dependências.  
 15. Aprovar a adoção do gitleaks como scanner de segredos da Fase 1 e ratificar o mascaramento obrigatório da evidência na origem (Seção 10.3);  
 16. Deliberar sobre a varredura do histórico do Git pelo gitleaks, hoje fora do escopo por exigir clone completo, e sobre o endurecimento das regras por configuração própria.  
-17. Concluir a pesquisa de mercado de precificação das duas frentes e definir a área de alocação do responsável pela pesquisa (Diogo);  
+17. Removido na versão pública.  
 18. Registrar o HIVE Code Review Agent como produto próprio no repositório operacional, com escopo distinto do Sec-Agent (Seção 2.2);  
-19. Apreciar a sequência comercial proposta: consultoria privada desde a Fase 1, faturada na pessoa física, com a constituição do CNPJ como pré-requisito da Fase 3;  
+19. Removido na versão pública.  
 20. Apreciar e aprovar o requisito RS-08 (motor do produto sem toolkit ofensivo), com o registro do risco operacional que o motiva (Seção 2.2);  
 21. Definir o catálogo fechado de ferramentas da extensão do motor, com as ferramentas de análise estática e o system prompt do agente de auditoria como superfície completa;  
 22. Criar o fork próprio do Pi e a extensão de revisão de código e análise estática, com o catálogo fechado de ferramentas do motor (RS-08);  
-23. Registrar o Sec-Agent como ferramenta de uso interno da consultoria, com escopo e autorização próprios, sem exposição ao cliente do produto;  
+23. Registrar o Sec-Agent como ferramenta de uso interno, com escopo e autorização próprios, sem exposição ao cliente do produto;  
 24. Definir o processo de atualização das bases de vulnerabilidade do Trivy e do OSV-Scanner, que passa a ser responsabilidade do orquestrador de jobs.
 
 # **18\. Aprovação**
 
-O presente documento é submetido à aprovação da equipe HIVE. As decisões pendentes listadas na Seção 15 devem ser formalizadas antes do início da Fase 1\.
-
-\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
-
-**Ysrael de Jesus Sacramento**
-
-Engenheiro de Software
-
-Área 09 — Engenharia e Automação
-
-HIVE — Equipe de Cibersegurança
-
-Aracaju/SE, 22 de setembro de 2026
-
-*Documento elaborado e assinado pelo responsável técnico do projeto. Elaborado em 22 de setembro de 2026\. Versão 1.3.*
+O documento foi aprovado internamente pela equipe HIVE.
 
 # **Anexo A — Rastreabilidade da Captura**
 
@@ -474,7 +448,7 @@ Registro da origem de cada requisito, conforme mensagens da equipe de 22 de sete
 | Modo offline | Execução da varredura com base de vulnerabilidades pré-carregada e sem acesso à rede, o que impede que metadados do repositório do cliente sejam transmitidos a serviços externos |
 | Mascaramento de evidência | Registro de achado sem o valor em claro, preservando apenas caracteres suficientes para localizar a credencial, de modo que o segredo do cliente não transite em relatório, log ou evidência |
 | HIVE Code Review Agent | Nome provisório do motor de auditoria de código do produto: fork próprio do Pi (upstream earendil-works/pi), no qual a HIVE adiciona extensão própria com as skills de revisão de código e a análise estática em busca de vulnerabilidades; catálogo de ferramentas fechado, sem toolkit ofensivo, responsável pela varredura determinística, pela análise por inteligência artificial e pela proposição de correção por pull request; implementado em fork próprio do Pi com runtime Bun (ver Seção 10.5) |
-| Sec-Agent | Ferramenta interna da HIVE para operações de segurança: fork do Pi com toolkit ofensivo de 23 ferramentas, mantida como solução alternativa de uso interno na consultoria, com escopo e autorização próprios, fora do motor do produto |
+| Sec-Agent | Ferramenta interna da HIVE para operações de segurança: fork do Pi com toolkit ofensivo de 23 ferramentas, mantida como solução alternativa de uso interno, com escopo e autorização próprios, fora do motor do produto |
 | Bun | Runtime de JavaScript e TypeScript adotado como runtime do motor de revisão de código e do SaaS: executa TypeScript diretamente, sem etapa de build, e é a ferramenta com que o harness (Pi) compila seus próprios binários (ver Seção 10.5) |
 | AdonisJS | Framework de aplicação web em TypeScript adotado para o desenvolvimento do SaaS. Na versão v7 é projetado e testado para Node.js, sem suporte oficial ao runtime Bun — ponto de atenção registrado na Seção 10.5 e na matriz de riscos |
 
