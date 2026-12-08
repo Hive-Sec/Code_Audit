@@ -3,6 +3,35 @@
 > Status: **proposta** (aguardando aprovação). Escopo da v1 é a varredura
 > determinística local; a revisão por IA e o envio para a nuvem ficam para v2.
 
+## Guia de uso rápido
+
+```bash
+# 1. Verifique o ambiente (binários, versões fixadas, bases offline)
+hive doctor
+
+# 2. Rode a varredura completa num repositório
+hive audit .
+
+# 3. Varra só um scanner e grave JSON para CI
+hive audit . --scanner gitleaks --format json --output findings.json
+```
+
+| Formato | Uso |
+|---|---|
+| `pretty` (padrão) | humano, com cor e barra de progresso |
+| `table` | humano, sem ANSI |
+| `json` | script/CI (contrato `hive-cli/1`) |
+| `sarif` | ferramentas de CI (SARIF 2.1.0) |
+| `markdown` | colar num PR/issue |
+
+**Exit codes:** `0` sem achados, `1` achados ≥ `--fail-on`, `2` erro de
+execução. Falha fechada: scanner com erro nunca vira "sem achados".
+
+**Pré-requisitos:** binários fixados — gitleaks `8.30.1`, semgrep `1.183.0`,
+trivy `0.72.0`, osv-scanner `2.7.0` — mais as bases offline do trivy e do
+osv-scanner. O `hive doctor` aponta o que falta e o comando de instalação de
+cada um.
+
 ## 1. Objetivo
 
 Dar à HIVE uma **linha de comando** para rodar a auditoria de um repositório
