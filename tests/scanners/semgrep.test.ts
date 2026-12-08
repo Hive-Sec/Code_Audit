@@ -246,6 +246,7 @@ describe.skipIf(!Bun.which(SEMGREP_BIN))(
           "function safe(req) { element.textContent = req.query.value; }\n",
         "src/legacy.sh": 'eval "$INPUT"\n',
         "src/legacy.unknown": "eval(input)\n",
+        "src/legacy.exec.mjs": "const m = /x/.exec(str);\n",
       };
       for (const [path, source] of Object.entries(fixtures)) {
         writeFileSync(join(tree, path), source);
@@ -280,6 +281,12 @@ describe.skipIf(!Bun.which(SEMGREP_BIN))(
             .map((finding) => finding.ruleId),
         ).toContain(ruleId);
       }
+      // regressão: .exec() de RegExp não é execução dinâmica
+      expect(
+        findings
+          .filter((finding) => finding.file === "src/legacy.exec.mjs")
+          .map((finding) => finding.ruleId),
+      ).not.toContain("hive.web.a05-2025.generic.dynamic-evaluation");
       for (const ruleId of [
         "hive.web.a05-2025.asvs-v1.javascript.sql-injection",
         "hive.web.a05-2025.asvs-v1-v3.javascript.dom-xss",
