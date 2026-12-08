@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  SEMGREP_EXCLUDES,
   SEMGREP_VERSION,
   SemgrepError,
   type SemgrepRuntime,
@@ -83,22 +84,28 @@ const result = (over: SemgrepJsonOverrides = {}): SemgrepJsonResult => ({
 describe("semgrepArgs", () => {
   test("uses only the fixed local config and disables metrics/gitignore", () => {
     const args = semgrepArgs("/tree", "/work/rules.yml", "/work/report.json");
-    expect(args).toEqual([
-      "scan",
-      "--config",
-      "/work/rules.yml",
-      "--json",
-      "--output",
-      "/work/report.json",
-      "--metrics",
-      "off",
-      "--no-git-ignore",
-      "--x-ignore-semgrepignore-files",
-      "--jobs",
-      "1",
-      "/tree",
-    ]);
+    expect(args[0]).toBe("scan");
+    expect(args[args.indexOf("--config") + 1]).toBe("/work/rules.yml");
+    expect(args[args.indexOf("--output") + 1]).toBe("/work/report.json");
+    expect(args[args.indexOf("--metrics") + 1]).toBe("off");
+    expect(args).toContain("--no-git-ignore");
+    expect(args).toContain("--x-ignore-semgrepignore-files");
+    expect(args[args.indexOf("--jobs") + 1]).toBe("1");
+    expect(args[args.length - 1]).toBe("/tree");
     expect(args).not.toContain("--config=auto");
+  });
+
+  test("excludes vendored and generated directories by default", () => {
+    const args = semgrepArgs("/tree", "/work/rules.yml", "/work/report.json");
+    for (const dir of SEMGREP_EXCLUDES) {
+      const i = args.indexOf(dir);
+      expect(i).toBeGreaterThan(-1);
+      expect(args[i - 1]).toBe("--exclude");
+    }
+    // a raiz vem depois das exclusões
+    expect(args.indexOf("/tree")).toBeGreaterThan(
+      args.indexOf(SEMGREP_EXCLUDES[0] as string),
+    );
   });
 });
 
@@ -158,6 +165,25 @@ describe("normalizeSemgrep", () => {
         "/t",
       ),
     ).toThrow(SemgrepError);
+  });
+
+  test("ignores PartialParsing warnings but keeps hard errors fatal", () => {
+    // aviso do parser (arquivo ainda varrido): não derruba o scan
+    const partial = normalizeSemgrep(
+      {
+        results: [result()],
+        errors: [{ type: ["PartialParsing", []], level: "warn" }],
+      },
+      "/t",
+    );
+    expect(partial).toHaveLength(1);
+    // erro duro continua derrubando
+    expect(() =>
+      normalizeSemgrep(
+        { results: [], errors: [{ type: "Syntax error", level: "error" }] },
+        "/t",
+      ),
+    ).toThrow("Semgrep reported scan errors");
   });
 });
 

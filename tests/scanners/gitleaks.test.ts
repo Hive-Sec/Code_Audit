@@ -80,6 +80,16 @@ describe("normalizeGitleaks", () => {
     );
   });
 
+  test("accepts a Match with surrounding context as long as the secret is redacted", () => {
+    const [f] = normalizeGitleaks(
+      [entry({ Match: 'highEntropySecret = "REDACTED"' })],
+      "/t",
+    );
+    expect(f?.ruleId).toBe("github-pat");
+    // o marcador de redação não vaza para o Finding
+    expect(JSON.stringify(f)).not.toContain("REDACTED");
+  });
+
   test("a report that is not a list is refused", () => {
     expect(() => normalizeGitleaks({}, "/t")).toThrow(GitleaksError);
   });

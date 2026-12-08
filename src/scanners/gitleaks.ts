@@ -86,7 +86,15 @@ export function normalizeGitleaks(
       throw new GitleaksError("invalid entry in the report");
     }
     const o = r as Record<string, unknown>;
-    if (o.Secret !== REDACTED || o.Match !== REDACTED) {
+    // O valor do segredo (`Secret`) precisa vir trocado. O `Match` é a linha inteira
+    // com contexto (ex.: `highEntropySecret = "REDACTED"`): o --redact=100 troca o
+    // segredo também ali, então exigimos a troca sem exigir que o Match seja
+    // literalmente "REDACTED". Nenhum dos dois é propagado para o Finding.
+    const match = str(o.Match);
+    if (
+      o.Secret !== REDACTED ||
+      (match !== REDACTED && !match.includes(REDACTED))
+    ) {
       throw new GitleaksError("unmasked secret in the report");
     }
     let file = str(o.File).replace(/\\/g, "/");
