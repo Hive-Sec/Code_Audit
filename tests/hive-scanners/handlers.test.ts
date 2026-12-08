@@ -15,6 +15,7 @@ import {
 } from "../../src/hive-scanners/handlers";
 import { FindingStore } from "../../src/hive-scanners/store";
 import { maskEvidence } from "../../src/scanners/mask";
+import { FAKE_AWS_KEY_ABCD } from "../helpers/fake-secrets";
 
 let root: string;
 let buf: string;
@@ -75,7 +76,7 @@ beforeEach(() => {
   mkdirSync(join(root, "docs"));
   writeFileSync(
     join(root, "src/db.ts"),
-    'const x = 1;\ndb.query("SELECT * FROM t WHERE id=" + id);\nkey = "AKIAABCDEFGHIJKLMNOP";\n',
+    `const x = 1;\ndb.query("SELECT * FROM t WHERE id=" + id);\nkey = "${FAKE_AWS_KEY_ABCD}";\n`,
   );
   writeFileSync(join(root, "docs/a.md"), "hello\n");
   writeFileSync(join(root, ".env"), "SECRET=1\n");
@@ -121,10 +122,10 @@ describe("finding_record", () => {
       ...good,
       line_start: 3,
       line_end: 3,
-      evidence: 'key = "AKIAABCDEFGHIJKLMNOP"',
+      evidence: `key = "${FAKE_AWS_KEY_ABCD}"`,
     });
     const raw = readFileSync(join(buf, "findings.jsonl"), "utf8");
-    expect(raw).not.toContain("AKIAABCDEFGHIJKLMNOP");
+    expect(raw).not.toContain(FAKE_AWS_KEY_ABCD);
     expect(raw).toContain("AK***OP");
   });
 

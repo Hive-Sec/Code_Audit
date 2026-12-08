@@ -20,8 +20,12 @@ import { join } from "node:path";
 import { GITLEAKS_VERSION, runGitleaks } from "../src/scanners/gitleaks";
 import { maskEvidence } from "../src/scanners/mask";
 
-/** Valor sintético, formato do gitleaks, sem valor real. */
-const AWS = "AKIAABCDEFGHIJKLMNOP";
+/**
+ * Valor sintético, formato do gitleaks, sem valor real. Montado por
+ * concatenação para que o código-fonte não contenha o token inteiro no formato
+ * real (evita alerta de secret scanning no repositório público — KAN-109).
+ */
+const AWS = ["AK", "IA", "ABCDEFGH", "IJKLMNOP"].join("");
 const PLANTED_FILE = "src/config.py";
 const PLANTED_LINE = 3;
 

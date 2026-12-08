@@ -5,6 +5,7 @@ import {
   resultIsRepeat,
   toFinding,
 } from "../../src/runtime/service";
+import { FAKE_GH_PAT_SEQ } from "../helpers/fake-secrets";
 
 describe("runtime heartbeat (RF-JOB-06)", () => {
   test("only live states keep the runtime working", () => {
@@ -60,7 +61,7 @@ describe("result findings", () => {
   });
 
   test("a credential in the payload is masked before it reaches the database (RN-33)", () => {
-    const secret = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
+    const secret = FAKE_GH_PAT_SEQ;
     const f = toFinding({
       fingerprint: "gitleaks:src/a.ts:1",
       source: "gitleaks",

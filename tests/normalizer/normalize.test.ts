@@ -8,8 +8,9 @@ import type { GitleaksFinding } from "../../src/scanners/gitleaks";
 import type { OsvFinding } from "../../src/scanners/osv";
 import type { SemgrepFinding } from "../../src/scanners/semgrep";
 import type { TrivyFinding } from "../../src/scanners/trivy";
+import { FAKE_AWS_KEY_ABCD, FAKE_GH_PAT_R2D9 } from "../helpers/fake-secrets";
 
-const GH = "ghp_R2d9Xk3LmQ7vB5nT8yWc1ZaF4hJ6sPeU0gOi";
+const GH = FAKE_GH_PAT_R2D9;
 
 const gl: GitleaksFinding = {
   scanner: "gitleaks",
@@ -250,7 +251,7 @@ describe("normalize (T-02)", () => {
   });
 
   test("an agent snippet carrying a credential is masked (RN-33)", () => {
-    const secret = "AKIAABCDEFGHIJKLMNOP";
+    const secret = FAKE_AWS_KEY_ABCD;
     const rec = {
       rule_id: "hardcoded-credential",
       title: "Credencial no código",

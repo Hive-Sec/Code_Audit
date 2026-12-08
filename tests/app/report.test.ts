@@ -10,10 +10,9 @@ import {
   sarifLevel,
   toSarif,
 } from "../../src/app/report/sarif";
+import { FAKE_EVIDENCE_MASTER_KEY } from "../helpers/fake-secrets";
 
-const KEY = parseMasterKey(
-  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-);
+const KEY = parseMasterKey(FAKE_EVIDENCE_MASTER_KEY);
 const TENANT = "11111111-1111-1111-1111-111111111111";
 const JOB = "22222222-2222-2222-2222-222222222222";
 const FP = "f".repeat(64);

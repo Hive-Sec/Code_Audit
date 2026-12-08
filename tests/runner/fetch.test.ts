@@ -19,10 +19,11 @@ import {
   gitHardening,
   parseRepoUrl,
 } from "../../src/runner/fetch";
+import { FAKE_GH_APP_TOKEN } from "../helpers/fake-secrets";
 
 const GIT = Bun.which("git");
 const hasGit = GIT !== null;
-const TOKEN = "ghs_0123456789abcdefghijABCDEFGHIJ012345";
+const TOKEN = FAKE_GH_APP_TOKEN;
 
 let base: string;
 let origin: string;

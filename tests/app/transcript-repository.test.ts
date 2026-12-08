@@ -11,6 +11,7 @@ import {
   appendTranscriptEvent,
   listTranscriptEvents,
 } from "../../src/app/transcript/transcript.repository";
+import { FAKE_GH_PAT_ALPHA } from "../helpers/fake-secrets";
 import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-51: grava e relê a transcrição filtrada de um job, isolada por tenant.
@@ -103,7 +104,7 @@ real("transcript event persistence (KAN-51)", () => {
         ctx,
         filterTranscriptEvent({
           kind: "tool_result",
-          text: "found secret ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+          text: `found secret ${FAKE_GH_PAT_ALPHA}`,
           codeSnippet: { path: "a.ts", content: "const a = 1;" },
         }),
       ),
@@ -118,9 +119,7 @@ real("transcript event persistence (KAN-51)", () => {
 
     const all = await tx.run(tenant, (t) => listTranscriptEvents(t, ctx));
     expect(all.map((e) => e.seq)).toEqual([1, 2, 3]);
-    expect(all[1]?.text).not.toContain(
-      "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
-    );
+    expect(all[1]?.text).not.toContain(FAKE_GH_PAT_ALPHA);
     expect(all[1]?.codeSnippet).toEqual({
       path: "a.ts",
       content: "const a = 1;",

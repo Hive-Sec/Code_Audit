@@ -22,8 +22,9 @@ import {
   runTrivy,
   trivyArgs,
 } from "../../src/scanners/trivy";
+import { FAKE_GH_PAT_R2D9 } from "../helpers/fake-secrets";
 
-const GH = "ghp_R2d9Xk3LmQ7vB5nT8yWc1ZaF4hJ6sPeU0gOi";
+const GH = FAKE_GH_PAT_R2D9;
 const CACHE = join(process.env.LOCALAPPDATA ?? "", "trivy");
 const hasDb = existsSync(join(CACHE, "db"));
 

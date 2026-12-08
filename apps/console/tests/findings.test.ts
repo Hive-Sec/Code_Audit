@@ -24,7 +24,9 @@ describe("KAN-69: findings screen data", () => {
   });
 
   test("secret evidence is reduced to four leading and two trailing characters", () => {
-    const raw = "AKIAIOSFODNN7EXAMPLE";
+    // Exemplo público da AWS, montado por concatenação para não deixar o token
+    // inteiro no código-fonte (KAN-109).
+    const raw = ["AK", "IA", "IOSFODNN", "7EXAMPLE"].join("");
     const masked = sanitizeText(raw, 4, 2);
     expect(masked).toBe("AKIA***LE");
     expect(masked).not.toContain(raw);
