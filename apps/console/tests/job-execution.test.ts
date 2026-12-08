@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { sampleRunningJob } from "../src/mock/job-sample";
 import {
   CANONICAL_STEP_LABELS,
-  STEP_STATUS_LABEL_PT,
+  STEP_STATUS_LABEL,
   type StepStatus,
 } from "../src/types/job-execution";
 import { looksSecret, maskSecret, sanitizeText } from "../src/utils/masking";
@@ -51,35 +51,35 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
   describe("Critério 1: Etapas com estado em palavra (nunca só em cor)", () => {
     test("declara as 5 etapas canônicas na ordem correta", () => {
       expect(CANONICAL_STEP_LABELS).toEqual([
-        "Escopo",
-        "Varredura",
-        "Análise",
-        "Correção",
-        "Relatório",
+        "Scope",
+        "Scan",
+        "Analysis",
+        "Fix",
+        "Report",
       ]);
       const sampleLabels = sampleRunningJob.stages.map((s) => s.label);
       expect(sampleLabels).toEqual([...CANONICAL_STEP_LABELS]);
     });
 
-    test("cada estado possui representação textual em palavra (concluído, em execução, aguardando, aguardando aprovação)", () => {
+    test("every status has a word label (Done, Running, Waiting, Waiting for approval)", () => {
       const statuses: StepStatus[] = ["done", "active", "pending", "gate"];
       for (const st of statuses) {
-        expect(STEP_STATUS_LABEL_PT[st]).toBeDefined();
-        expect(typeof STEP_STATUS_LABEL_PT[st]).toBe("string");
-        expect(STEP_STATUS_LABEL_PT[st].length).toBeGreaterThan(0);
+        expect(STEP_STATUS_LABEL[st]).toBeDefined();
+        expect(typeof STEP_STATUS_LABEL[st]).toBe("string");
+        expect(STEP_STATUS_LABEL[st].length).toBeGreaterThan(0);
       }
-      expect(STEP_STATUS_LABEL_PT.done).toBe("Concluído");
-      expect(STEP_STATUS_LABEL_PT.active).toBe("Em execução");
-      expect(STEP_STATUS_LABEL_PT.pending).toBe("Aguardando");
-      expect(STEP_STATUS_LABEL_PT.gate).toBe("Aguardando aprovação");
+      expect(STEP_STATUS_LABEL.done).toBe("Done");
+      expect(STEP_STATUS_LABEL.active).toBe("Running");
+      expect(STEP_STATUS_LABEL.pending).toBe("Waiting");
+      expect(STEP_STATUS_LABEL.gate).toBe("Waiting for approval");
     });
 
     test("JobSteps do HiveUI renderiza o rótulo de estado em texto no DOM", () => {
       const steps = [
-        { label: "Escopo", status: "done" },
-        { label: "Varredura", status: "active" },
-        { label: "Análise", status: "pending" },
-        { label: "Correção", status: "gate" },
+        { label: "Scope", status: "done" },
+        { label: "Scan", status: "active" },
+        { label: "Analysis", status: "pending" },
+        { label: "Fix", status: "gate" },
       ];
       const vnode = HiveUI.JobSteps({ steps });
       expect(vnode.type).toBe("ol");
@@ -118,22 +118,22 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
     test("ActivityTimeline abre etapa ativa e em gate por padrão, e concluída fica recolhida", () => {
       const steps = [
         {
-          label: "Escopo",
+          label: "Scope",
           status: "done",
-          items: [{ kind: "scan", title: "Clonagem", time: "10:00:00" }],
+          items: [{ kind: "scan", title: "Clone", time: "10:00:00" }],
         },
         {
-          label: "Varredura",
+          label: "Scan",
           status: "active",
           items: [{ kind: "scan", title: "Gitleaks", time: "10:01:00" }],
         },
         {
-          label: "Correção",
+          label: "Fix",
           status: "gate",
-          items: [{ kind: "fix", title: "Patch gerado", time: "10:02:00" }],
+          items: [{ kind: "fix", title: "Patch generated", time: "10:02:00" }],
         },
         {
-          label: "Relatório",
+          label: "Report",
           status: "pending",
           items: [],
         },

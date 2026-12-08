@@ -1,49 +1,48 @@
 import { useState } from "react";
-import CreditsScreen from "./screens/CreditsScreen";
-import FindingsScreen from "./screens/FindingsScreen";
-import JobExecutionScreen from "./screens/JobExecutionScreen";
-import JobHistoryScreen from "./screens/JobHistoryScreen";
-import ReportScreen from "./screens/ReportScreen";
-import RepositoriesScreen from "./screens/RepositoriesScreen";
-import ScanSetupScreen from "./screens/ScanSetupScreen";
+import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { type Me, logout } from "./api/client";
+import { useSessionUser } from "./auth/session";
+import { en } from "./i18n/en";
 
-// Tela de fundação do design system (KAN-65) e tela do operador (KAN-66).
-// A leitura de window.HiveUI tem que ficar DENTRO do componente: main.tsx
-// importa este módulo estaticamente, e um import é avaliado antes de
-// bootstrap() rodar — ler window.HiveUI no topo do módulo quebraria porque
-// o bundle.js ainda não carregou nesse momento.
+// Layout das rotas autenticadas: cabeçalho, menu, banner de senha padrão e o
+// conteúdo da rota. A leitura de window.HiveUI fica DENTRO do componente:
+// main.tsx importa este módulo estaticamente, antes de o bundle.js carregar.
+
+export function showsDefaultPasswordBanner(
+  user: Pick<Me, "role" | "defaultPasswordInUse">,
+): boolean {
+  return user.role === "admin" && user.defaultPasswordInUse;
+}
+
+const NAV_ITEMS = [
+  { to: "/repos", label: en.nav.repositories },
+  { to: "/jobs", label: en.nav.jobs },
+] as const;
 
 export default function App() {
-  const {
-    Button,
-    Badge,
-    Card,
-    Input,
-    Alert,
-    CodeBlock,
-    FindingCard,
-    JobSteps,
-    ActivityTimeline,
-    RunLog,
-    ApprovalGate,
-    maskSecret,
-  } = window.HiveUI;
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [view, setView] = useState<
-    | "job"
-    | "findings"
-    | "setup"
-    | "repositories"
-    | "report"
-    | "history"
-    | "credits"
-    | "design"
-  >("job");
+  const { Alert, Button } = window.HiveUI;
+  const user = useSessionUser();
+  const navigate = useNavigate();
+  const [theme, setTheme] = useState<"dark" | "light">(
+    document.documentElement.dataset.theme === "light" ? "light" : "dark",
+  );
+  const [loggingOut, setLoggingOut] = useState(false);
 
   function toggleTheme() {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     setTheme(next);
+  }
+
+  async function onLogout() {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } catch {
+      // Sessão já expirada ou CSRF ausente: o servidor não tem o que revogar;
+      // o destino é o mesmo.
+    }
+    navigate("/login", { replace: true });
   }
 
   return (
@@ -69,215 +68,81 @@ export default function App() {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "var(--space-4)",
+            gap: "var(--space-5)",
+            flexWrap: "wrap",
           }}
         >
-          <h1 className="hv-text-h1">HIVE Console</h1>
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <Button
-              variant={view === "job" ? "primary" : "secondary"}
-              onClick={() => setView("job")}
+          <h1 className="hv-text-h1" style={{ margin: 0 }}>
+            <Link
+              to="/repos"
+              style={{ color: "inherit", textDecoration: "none" }}
             >
-              Execução do Job (KAN-66)
-            </Button>
-            <Button
-              variant={view === "findings" ? "primary" : "secondary"}
-              onClick={() => setView("findings")}
+              {en.app.productName}
+            </Link>
+          </h1>
+          <nav aria-label={en.nav.label}>
+            <ul
+              style={{
+                display: "flex",
+                gap: "var(--space-4)",
+                listStyle: "none",
+                margin: 0,
+                padding: 0,
+              }}
             >
-              Findings (KAN-69)
-            </Button>
-            <Button
-              variant={view === "setup" ? "primary" : "secondary"}
-              onClick={() => setView("setup")}
-            >
-              Review setup (KAN-67)
-            </Button>
-            <Button
-              variant={view === "repositories" ? "primary" : "secondary"}
-              onClick={() => setView("repositories")}
-            >
-              Repositories (KAN-70)
-            </Button>
-            <Button
-              variant={view === "report" ? "primary" : "secondary"}
-              onClick={() => setView("report")}
-            >
-              Report (KAN-74)
-            </Button>
-            <Button
-              variant={view === "history" ? "primary" : "secondary"}
-              onClick={() => setView("history")}
-            >
-              Job history (KAN-81)
-            </Button>
-            <Button
-              variant={view === "credits" ? "primary" : "secondary"}
-              onClick={() => setView("credits")}
-            >
-              Credits (KAN-82)
-            </Button>
-            <Button
-              variant={view === "design" ? "primary" : "secondary"}
-              onClick={() => setView("design")}
-            >
-              Design System (KAN-65)
-            </Button>
-          </div>
+              {NAV_ITEMS.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    style={({ isActive }) => ({
+                      color: "var(--ink)",
+                      fontWeight: isActive ? 700 : 400,
+                      textDecoration: isActive ? "underline" : "none",
+                    })}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
-        <Button variant="secondary" onClick={toggleTheme}>
-          {theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-        </Button>
-      </header>
-
-      {view === "job" ? (
-        <JobExecutionScreen />
-      ) : view === "findings" ? (
-        <FindingsScreen />
-      ) : view === "setup" ? (
-        <ScanSetupScreen />
-      ) : view === "repositories" ? (
-        <RepositoriesScreen />
-      ) : view === "report" ? (
-        <ReportScreen />
-      ) : view === "history" ? (
-        <JobHistoryScreen />
-      ) : view === "credits" ? (
-        <CreditsScreen />
-      ) : (
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
-            gap: "var(--space-5)",
+            alignItems: "center",
+            gap: "var(--space-3)",
+            flexWrap: "wrap",
           }}
         >
-          <Card title="Buttons and badges">
-            <div
-              style={{
-                display: "flex",
-                gap: "var(--space-3)",
-                flexWrap: "wrap",
-                alignItems: "center",
-              }}
-            >
-              <Button variant="primary">Review</Button>
-              <Button variant="secondary">Fix</Button>
-              <Button variant="ghost">Cancel</Button>
-              <Button variant="danger">Disconnect</Button>
-              <Badge tone="critical">Critical</Badge>
-              <Badge tone="high">High</Badge>
-              <Badge tone="medium">Medium</Badge>
-              <Badge tone="low">Low</Badge>
-              <Badge tone="success">Fixed</Badge>
-            </div>
-          </Card>
-
-          <Card title="Input">
-            <Input
-              label="Repository"
-              placeholder="github.com/hive-sec/code-audit"
-              mono
-            />
-          </Card>
-
-          <Alert tone="info" title="Nothing is merged automatically">
-            The review is yours. HIVE never commits without an approved gate.
-          </Alert>
-
-          <JobSteps
-            label="Scan steps"
-            steps={[
-              { label: "Scope", status: "done" },
-              { label: "Scan", status: "active" },
-              { label: "Analysis", status: "pending" },
-              { label: "Fix", status: "pending" },
-              { label: "Report", status: "pending" },
-            ]}
-          />
-
-          <ActivityTimeline
-            label="Job activity"
-            steps={[
-              {
-                label: "Scope",
-                status: "done",
-                items: [
-                  {
-                    kind: "scan",
-                    title: "Repository cloned",
-                    time: "14:02:00",
-                  },
-                ],
-              },
-              {
-                label: "Scan",
-                status: "active",
-                items: [
-                  {
-                    kind: "scan",
-                    title: "gitleaks detect",
-                    detail: "gitleaks detect --no-git",
-                    time: "14:02:11",
-                  },
-                  {
-                    kind: "read",
-                    title: "Reading src/config/storage.ts",
-                    time: "14:02:14",
-                  },
-                ],
-              },
-              { label: "Analysis", status: "pending" },
-            ]}
-          />
-
-          <RunLog
-            title="Run log"
-            live
-            lines={[
-              {
-                time: "14:02:00",
-                level: "info",
-                text: "Clone complete, no submodules.",
-              },
-              {
-                time: "14:02:14",
-                level: "warn",
-                text: "Large file skipped: dist/bundle.map",
-              },
-            ]}
-          />
-
-          <FindingCard
-            severity="critical"
-            id="HV-0042"
-            source="gitleaks"
-            confidence="high"
-            title="Access key embedded in code"
-            file="src/config/storage.ts"
-            line={42}
-            evidence={maskSecret("AKIAIOSFODNN7EXAMPLE")}
-            masked
-            impact="Full access to the storage bucket from the key alone."
-            fix="Move the key to the secret manager and read it from the environment."
-            actions={
-              <>
-                <Button variant="secondary">Dismiss</Button>
-                <Button variant="primary">Fix</Button>
-              </>
-            }
-          />
-
-          <ApprovalGate
-            gate="Gate 1 · Scope"
-            title="Confirm the scan scope"
-            approveLabel="Approve"
-            rejectLabel="Revise scope"
+          <span>
+            {en.nav.signedInAs} <strong>{user.username}</strong>
+          </span>
+          <Button variant="secondary" onClick={toggleTheme}>
+            {theme === "dark" ? en.nav.lightTheme : en.nav.darkTheme}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={onLogout}
+            disabled={loggingOut}
+            loading={loggingOut}
           >
-            Repository github.com/hive-sec/code-audit, branch main, commit
-            a1b2c3d. 214 files included, 3 directories excluded.
-          </ApprovalGate>
+            {en.nav.logout}
+          </Button>
+        </div>
+      </header>
+
+      {showsDefaultPasswordBanner(user) && (
+        <div style={{ marginBottom: "var(--space-5)" }}>
+          <Alert tone="warning" title={en.banner.defaultPassword}>
+            <Link to="/change-password">{en.banner.changeIt}</Link>
+          </Alert>
         </div>
       )}
+
+      <main>
+        <Outlet />
+      </main>
     </div>
   );
 }
