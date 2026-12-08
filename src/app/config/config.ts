@@ -17,6 +17,15 @@ export interface AppConfig {
   runtimeTlsCert: string;
   runtimeTlsKey: string;
   runtimeTlsCa: string;
+  /** Autenticação local (KAN-75): aplicadas só na primeira inicialização. */
+  adminUser: string;
+  adminPassword: string;
+  /** Arquivo com a senha do admin inicial; tem precedência sobre adminPassword. */
+  adminPasswordFile: string | null;
+  /** Nome do tenant da instância (provisório até o KAN-103). */
+  instanceName: string;
+  /** `Secure` nos cookies de sessão/CSRF; ligar sempre que houver TLS. */
+  cookieSecure: boolean;
 }
 
 function required(
@@ -92,6 +101,13 @@ export function loadConfig(
   );
   const runtimeTlsCa = required(env.RUNTIME_TLS_CA, "RUNTIME_TLS_CA", problems);
 
+  // KAN-75: nada aqui é obrigatório; os padrões seguem o Grafana (admin/admin).
+  const adminUser = env.HIVE_ADMIN_USER || "admin";
+  const adminPassword = env.HIVE_ADMIN_PASSWORD || "admin";
+  const adminPasswordFile = env.HIVE_ADMIN_PASSWORD__FILE || null;
+  const instanceName = env.HIVE_INSTANCE_NAME || "default";
+  const cookieSecure = env.HIVE_COOKIE_SECURE === "true";
+
   // Lista todos os problemas de uma vez, sem ecoar os valores (podem ser segredos).
   if (problems.length > 0) {
     throw new Error(`invalid configuration: ${problems.join("; ")}`);
@@ -107,5 +123,10 @@ export function loadConfig(
     runtimeTlsCert,
     runtimeTlsKey,
     runtimeTlsCa,
+    adminUser,
+    adminPassword,
+    adminPasswordFile,
+    instanceName,
+    cookieSecure,
   };
 }

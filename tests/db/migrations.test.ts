@@ -173,6 +173,25 @@ real("migrations against Postgres", () => {
     expect(count).toBe(1);
   });
 
+  test("users: a local user needs a password, roles are a closed list and local logins are unique (KAN-75)", async () => {
+    await db`insert into users (id, login, password_hash) values (${uuid()}, 'local-1', 'h')`;
+    const [row] =
+      await db`select role, must_change_password, github_id from users where login = 'local-1'`;
+    expect(row).toEqual({
+      role: "member",
+      must_change_password: false,
+      github_id: null,
+    });
+    await fails(db`insert into users (id, login) values (${uuid()}, 'nocred')`);
+    await fails(
+      db`insert into users (id, login, password_hash, role) values (${uuid()}, 'x-2', 'h', 'owner')`,
+    );
+    await fails(
+      db`insert into users (id, login, password_hash) values (${uuid()}, 'local-1', 'h')`,
+    );
+    await db`insert into login_attempts (username, ip) values ('local-1', '10.0.0.1')`;
+  });
+
   test("tables reference tenants: a foreign tenant id is rejected", async () => {
     await fails(
       db`insert into credit_ledger (tenant_id, entry_type, amount) values (${uuid()}, 'grant', 1)`,

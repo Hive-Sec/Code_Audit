@@ -21,7 +21,12 @@ export async function createOperatorSession(
   tenantId: string,
   operatorId: string,
   ttlMs: number,
-  meta: { userAgent?: string | null; ip?: string | null } = {},
+  meta: {
+    userAgent?: string | null;
+    ip?: string | null;
+    /** KAN-75: o login local é de um usuário, não de operador. */
+    actorType?: "operator" | "user";
+  } = {},
 ): Promise<LoginResult> {
   const { token, tokenHash } = issueOpaqueToken();
   const expiresAt = new Date(Date.now() + ttlMs);
@@ -40,10 +45,11 @@ export async function createOperatorSession(
     tx,
     { tenantId },
     {
-      actor_type: "operator",
+      actor_type: meta.actorType ?? "operator",
       actor_id: operatorId,
       action: "login",
       target: tenantId,
+      params: meta.ip ? { ip: meta.ip } : null,
     },
   );
   return { token, expiresAt };
@@ -79,4 +85,24 @@ export async function revokeOperatorSession(
     .where("token_hash", "=", hashToken(token))
     .where("revoked_at", "is", null)
     .execute();
+}
+
+/**
+ * Revoga todas as sessões ativas do usuário (KAN-75: troca/reset de senha,
+ * desativação). `exceptToken` mantém a sessão de quem fez a troca.
+ */
+export async function revokeOperatorSessions(
+  tx: Transaction<Database>,
+  operatorId: string,
+  opts: { exceptToken?: string } = {},
+): Promise<void> {
+  let query = tx
+    .updateTable("operator_sessions")
+    .set({ revoked_at: new Date() })
+    .where("operator_id", "=", operatorId)
+    .where("revoked_at", "is", null);
+  if (opts.exceptToken !== undefined) {
+    query = query.where("token_hash", "!=", hashToken(opts.exceptToken));
+  }
+  await query.execute();
 }

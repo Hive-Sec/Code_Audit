@@ -43,7 +43,28 @@ describe("configuration", () => {
       runtimeTlsCert: env.RUNTIME_TLS_CERT,
       runtimeTlsKey: env.RUNTIME_TLS_KEY,
       runtimeTlsCa: env.RUNTIME_TLS_CA,
+      adminUser: "admin",
+      adminPassword: "admin",
+      adminPasswordFile: null,
+      instanceName: "default",
+      cookieSecure: false,
     });
+  });
+
+  test("local auth variables are optional and override the defaults (KAN-75)", () => {
+    const c = loadConfig({
+      ...env,
+      HIVE_ADMIN_USER: "root",
+      HIVE_ADMIN_PASSWORD: "from-env",
+      HIVE_ADMIN_PASSWORD__FILE: "/run/secrets/admin",
+      HIVE_INSTANCE_NAME: "acme",
+      HIVE_COOKIE_SECURE: "true",
+    });
+    expect(c.adminUser).toBe("root");
+    expect(c.adminPassword).toBe("from-env");
+    expect(c.adminPasswordFile).toBe("/run/secrets/admin");
+    expect(c.instanceName).toBe("acme");
+    expect(c.cookieSecure).toBe(true);
   });
 
   test("lists every problem and never echoes the secret value", () => {

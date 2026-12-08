@@ -43,6 +43,27 @@ export interface Database {
     finished_at: Date | null;
     created_at: Generated<Date>;
   };
+  users: {
+    id: string;
+    /** bigint: o driver devolve como string; nulo para usuário local (0013) */
+    github_id: string | null;
+    login: string;
+    email: string | null;
+    totp_enabled: Generated<boolean>;
+    /** argon2id; nunca a senha em claro */
+    password_hash: string | null;
+    role: Generated<"admin" | "member">;
+    must_change_password: Generated<boolean>;
+    disabled_at: Date | null;
+    created_at: Generated<Date>;
+  };
+  login_attempts: {
+    /** bigserial: o driver devolve como string */
+    id: Generated<string>;
+    username: string;
+    ip: string | null;
+    created_at: Generated<Date>;
+  };
   repositories: {
     id: string;
     tenant_id: string;
