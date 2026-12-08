@@ -4,6 +4,7 @@ import {
   MAX_SNIPPET_LINES,
   filterTranscriptEvent,
 } from "../../src/app/transcript/filter";
+import { FAKE_AWS_KEY_ABCD, FAKE_GH_PAT_ALPHA } from "../helpers/fake-secrets";
 
 // KAN-51 (RN-34): o filtro mascara segredo e corta código até evidência curta.
 
@@ -22,11 +23,9 @@ describe("filterTranscriptEvent", () => {
   test("masks a secret-looking token inside free text", () => {
     const filtered = filterTranscriptEvent({
       kind: "thought",
-      text: "found token ghp_abcdefghijklmnopqrstuvwxyz0123456789 in config",
+      text: `found token ${FAKE_GH_PAT_ALPHA} in config`,
     });
-    expect(filtered.text).not.toContain(
-      "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
-    );
+    expect(filtered.text).not.toContain(FAKE_GH_PAT_ALPHA);
     expect(filtered.text).toContain("gh***89");
   });
 
@@ -78,10 +77,10 @@ describe("filterTranscriptEvent", () => {
       text: "read file",
       codeSnippet: {
         path: ".env",
-        content: "AKIAABCDEFGHIJKLMNOP",
+        content: FAKE_AWS_KEY_ABCD,
       },
     });
-    expect(filtered.codeSnippet?.content).not.toContain("AKIAABCDEFGHIJKLMNOP");
+    expect(filtered.codeSnippet?.content).not.toContain(FAKE_AWS_KEY_ABCD);
   });
 
   test("the kind is preserved as-is", () => {

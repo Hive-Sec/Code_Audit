@@ -9,9 +9,10 @@ import {
   normalizeGitleaks,
   runGitleaks,
 } from "../../src/scanners/gitleaks";
+import { FAKE_AWS_KEY_J7Q2, FAKE_GH_PAT_R2D9 } from "../helpers/fake-secrets";
 
-const GH = "ghp_R2d9Xk3LmQ7vB5nT8yWc1ZaF4hJ6sPeU0gOi";
-const AWS = "AKIAJ7Q2XK5LM3NP4RTV";
+const GH = FAKE_GH_PAT_R2D9;
+const AWS = FAKE_AWS_KEY_J7Q2;
 
 let tree: string;
 let work: string;

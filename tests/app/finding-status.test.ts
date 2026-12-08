@@ -14,6 +14,7 @@ import {
   setFindingStatus,
 } from "../../src/app/findings/findings.repository";
 import type { Finding } from "../../src/normalizer/normalize";
+import { FAKE_EVIDENCE_MASTER_KEY } from "../helpers/fake-secrets";
 import { createAppDb, resetSchemaWithAppRole } from "../helpers/rls-role";
 
 // KAN-90 (RF-FND-05): avança o ciclo de vida do finding, com auditoria e
@@ -24,9 +25,7 @@ const safe = url !== undefined && /\/[^/?]*test[^/?]*(\?|$)/.test(url);
 const real = safe ? describe : describe.skip;
 
 const uuid = () => crypto.randomUUID();
-const KEY = parseMasterKey(
-  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
-);
+const KEY = parseMasterKey(FAKE_EVIDENCE_MASTER_KEY);
 
 real("finding status lifecycle (KAN-90)", () => {
   const tenant = uuid();

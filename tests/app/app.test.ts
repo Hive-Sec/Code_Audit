@@ -6,10 +6,13 @@ import { createApp } from "../../src/app/bootstrap";
 import { type AppConfig, loadConfig } from "../../src/app/config/config";
 import { TenantTx, createDb } from "../../src/app/database/database";
 import { verifyGithubSignature } from "../../src/app/webhooks/github-signature";
+import {
+  FAKE_EVIDENCE_MASTER_KEY,
+  FAKE_WEBHOOK_SECRET,
+} from "../helpers/fake-secrets";
 
-const SECRET = "test-webhook-secret-123456";
-const MASTER_KEY =
-  "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+const SECRET = FAKE_WEBHOOK_SECRET;
+const MASTER_KEY = FAKE_EVIDENCE_MASTER_KEY;
 const APP_PRIVATE_KEY = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 }).privateKey.export({ type: "pkcs1", format: "pem" }) as string;

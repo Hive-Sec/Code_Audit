@@ -17,8 +17,9 @@ import {
   runSemgrep,
   semgrepArgs,
 } from "../../src/scanners/semgrep";
+import { FAKE_GH_PAT_7ZP1 } from "../helpers/fake-secrets";
 
-const GH = "ghp_7zP1Wc8Lm2Qa9Tn5Rb4Xy6Uv0eF3Hs8Jk1Mn";
+const GH = FAKE_GH_PAT_7ZP1;
 const SEMGREP_BIN = process.env.SEMGREP_BIN ?? "semgrep";
 let tree: string;
 let work: string;

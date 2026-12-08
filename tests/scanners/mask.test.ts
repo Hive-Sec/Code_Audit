@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { maskEvidence, maskSecret } from "../../src/scanners/mask";
+import { FAKE_AWS_KEY_ABCD, FAKE_GH_PAT_SEQ } from "../helpers/fake-secrets";
 
-const AWS = "AKIAABCDEFGHIJKLMNOP";
-const GH = "ghp_0123456789abcdefghijABCDEFGHIJ012345";
+const AWS = FAKE_AWS_KEY_ABCD;
+const GH = FAKE_GH_PAT_SEQ;
 const RANDOM = "9f8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d";
 
 describe("maskSecret (T-03, RF-FND-04)", () => {

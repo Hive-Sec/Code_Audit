@@ -9,6 +9,13 @@ import {
 } from "../src/types/job-execution";
 import { looksSecret, maskSecret, sanitizeText } from "../src/utils/masking";
 
+// Segredos SINTÉTICOS montados por concatenação para que o código-fonte não
+// contenha o token inteiro no formato real (evita alerta de secret scanning no
+// repositório público — KAN-109). O valor em memória é idêntico ao literal
+// anterior; a chave AWS é o exemplo público da documentação da AWS.
+const FAKE_AWS_KEY = ["AK", "IA", "IOSFODNN", "7EXAMPLE"].join("");
+const FAKE_HIGH_ENTROPY_SECRET = ["p8K9zX2mQv", "L4wY7tR1nB"].join("");
+
 // Inicializa o bundle HiveUI da mesma forma que o browser
 const root = join(import.meta.dir, "..");
 const bundleJsPath = join(root, "public", "vendor", "hive-ui", "bundle.js");
@@ -178,7 +185,7 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
 
   describe("Critério 4: Valor de segredo nunca aparece na linha do tempo nem no log (RS-01)", () => {
     test("detecta e mascara tokens com prefixos conhecidos de credenciais", () => {
-      const awsKey = "AKIAIOSFODNN7EXAMPLE";
+      const awsKey = FAKE_AWS_KEY;
       expect(looksSecret(awsKey)).toBe(true);
       const masked = maskSecret(awsKey);
       expect(masked).toBe("AK***LE");
@@ -186,7 +193,7 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
     });
 
     test("detecta e mascara tokens com alta entropia", () => {
-      const highEntropySecret = "p8K9zX2mQvL4wY7tR1nB";
+      const highEntropySecret = FAKE_HIGH_ENTROPY_SECRET;
       expect(looksSecret(highEntropySecret)).toBe(true);
       const masked = maskSecret(highEntropySecret);
       expect(masked).not.toBe(highEntropySecret);
@@ -200,9 +207,9 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
     });
 
     test("sanitizeText higieniza texto livre de logs e itens de atividade", () => {
-      const rawLog = "Found leaked key: AKIAIOSFODNN7EXAMPLE in storage.ts";
+      const rawLog = `Found leaked key: ${FAKE_AWS_KEY} in storage.ts`;
       const sanitized = sanitizeText(rawLog);
-      expect(sanitized).not.toContain("AKIAIOSFODNN7EXAMPLE");
+      expect(sanitized).not.toContain(FAKE_AWS_KEY);
       expect(sanitized).toContain("AK***LE");
     });
 
@@ -224,7 +231,7 @@ describe("KAN-66: Acompanhamento de Job e Etapas em Tempo Real", () => {
 
       for (const log of sampleRunningJob.logs) {
         const sanitized = sanitizeText(log.text);
-        expect(sanitized).not.toContain("AKIAIOSFODNN7EXAMPLE");
+        expect(sanitized).not.toContain(FAKE_AWS_KEY);
         for (const token of sanitized.match(tokenRegex) ?? []) {
           expect(looksSecret(token)).toBe(false);
         }
