@@ -1,84 +1,265 @@
-# HIVE Code Audit
+<div align="center">
 
-Auditoria de segurança de código-fonte com IA e correção automatizada via Pull Request.
+# 🐝 HIVE Code Audit
 
-O produto entrega análise de segurança de repositórios GitHub, com varredura determinística (gitleaks, Semgrep com regras próprias da HIVE referenciadas a OWASP, controles selecionados do ASVS 5.0.0 e Cheat Sheets, Trivy, OSV-Scanner), triagem e análise por IA nos pontos críticos, e correção entregue em branches de segurança por meio de pull requests. Essas referências indicam cobertura heurística, não certificação nem conformidade integral.
+**AI-assisted source-code security auditing with automated fixes delivered as pull requests.**
 
-## Arquitetura
+[![CI](https://github.com/Hive-Sec/Code_Audit/actions/workflows/ci.yml/badge.svg)](https://github.com/Hive-Sec/Code_Audit/actions/workflows/ci.yml)
+[![Bun](https://img.shields.io/badge/runtime-Bun-f9f1e1?logo=bun)](https://bun.sh)
+[![TypeScript](https://img.shields.io/badge/language-TypeScript-3178c6?logo=typescript)](https://www.typescriptlang.org)
+[![PostgreSQL](https://img.shields.io/badge/database-PostgreSQL-4169e1?logo=postgresql)](https://www.postgresql.org)
+[![status](https://img.shields.io/badge/status-pre--release-orange)](#project-status)
 
-| Componente | Onde | Papel |
-|---|---|---|
-| VPS A | API + banco | NestJS (Bun LTS), Postgres com RLS, identidade, cobrança, publisher de PR |
-| VPS B | Runner | Sandbox sem rede, motor de revisão (Pi upstream + extensão `hive-scanners`), job em estágios |
+</div>
 
-Fluxo do job em cinco estágios, cada um com rede e credencial próprias:
+---
+
+HIVE Code Audit audits the security of GitHub repositories in three steps: a
+**deterministic scan** for known issues, an **AI review** of the critical
+findings, and an **automated fix** delivered on a security branch as a pull
+request — open only after human approval.
+
+> **Heuristic coverage, not certification.** The rule set references OWASP Top 10
+> Web 2025, the OWASP API Security Top 10 2023, ASVS 5.0.0 and the OWASP Cheat
+> Sheets to explain *what* each rule looks for. This signals heuristic coverage;
+> it is not a claim of certification or full compliance.
+
+## How it works
+
+Every job runs through a five-stage pipeline. Each stage has its own network
+scope and credential, so a compromise in one stage cannot reach the next.
+
+```mermaid
+flowchart LR
+    A["FETCH<br/><i>GitHub network</i>"] --> B["SCAN<br/><i>no network</i>"]
+    B --> C["ANALYZE<br/><i>inference proxy only</i>"]
+    C --> D["PUBLISH<br/><i>back to VPS A</i>"]
+    D --> E["CLEANUP<br/><i>discard with receipt</i>"]
+```
+
+1. **FETCH** — clone the target repository with a read-only token.
+2. **SCAN** — deterministic scanners run offline (gitleaks, Semgrep, Trivy,
+   OSV-Scanner).
+3. **ANALYZE** — a sandboxed AI agent reviews the findings. The agent has **no
+   shell, no network and no write access** to the client repository: only
+   read tools (`read`, `grep`, `find`, `ls`) and the scanner extension, with a
+   `tool_call` hook blocking everything else.
+4. **PUBLISH** — results travel back to the API; fixes become security branches
+   and pull requests.
+5. **CLEANUP** — the clone and sandbox are destroyed and a cryptographic discard
+   receipt proves it (zero retention).
+
+## Features
+
+- **Deterministic scanning** — gitleaks (secrets), Semgrep with HIVE's own rules
+  mapped to OWASP/ASVS, Trivy and OSV-Scanner (offline vulnerability databases).
+- **AI review** — findings are triaged and analyzed in an isolated sandbox.
+- **Automated fixes as PRs** — remediation is proposed on a security branch and
+  opened as a pull request, gated by human approval.
+- **Multi-tenant isolation** — PostgreSQL row-level security per tenant, with a
+  `TenantTx` wrapper that every query must pass through.
+- **Append-only audit trail** — every action is a hash-chained row; the ledger
+  and audit events cannot be updated or deleted.
+- **Credit metering and cost gates** — token/time usage is measured per job and
+  jobs cannot start unfunded.
+- **Operational safety** — operator sessions, platform kill switch, break-glass
+  approval, and secret masking before anything is persisted.
+
+## Architecture
+
+Two hosts, split by trust boundary:
+
+```mermaid
+flowchart LR
+    subgraph VPSA["VPS A — API & data"]
+        API["NestJS API"]
+        DB[("PostgreSQL<br/>(RLS)")]
+        UI["Console<br/>(React)"]
+        API --- DB
+        API --- UI
+    end
+    subgraph VPSB["VPS B — Runner<br/>(no network sandbox)"]
+        RT["Runtime<br/>(gRPC)"]
+        SCAN["Scanners"]
+        AGENT["AI review agent"]
+        RT --- SCAN
+        SCAN --- AGENT
+    end
+    GH[("GitHub")] --- API
+    API <-- "gRPC + mTLS" --> RT
+```
+
+- **VPS A** runs the API (NestJS on Bun), PostgreSQL, identity, billing and the
+  PR publisher.
+- **VPS B** runs the review engine (Pi upstream + the `hive-scanners` extension)
+  and the staged job runner. The API↔runner transport is gRPC over HTTP/2 with
+  mutual TLS — no JSON at this boundary.
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| API | [NestJS](https://nestjs.com) on [Bun](https://bun.sh) |
+| Database | PostgreSQL with row-level security, accessed via [Kysely](https://kysely.dev) |
+| Review engine | Pi (pinned version) + `hive-scanners` extension + audit skills |
+| Scanners | gitleaks, Semgrep (HIVE rules), Trivy, OSV-Scanner |
+| Transport | gRPC / mTLS (protobuf contract in `proto/runtime/v1`) |
+| Console | React + Vite + TypeScript |
+| Infra | Terraform (Hetzner, 2 VPS) + nftables hardening |
+| CI | GitHub Actions + Bun |
+
+## Project structure
 
 ```
-FETCH (rede GitHub) → SCAN (sem rede) → ANALYZE (só proxy de inferência) → PUBLISH (VPS A) → CLEANUP
+.
+├── apps/console/      # Internal operator console (React/Vite)
+├── db/migrations/     # PostgreSQL migrations (up/down pairs)
+├── docs/
+│   ├── decisoes/      # Architecture Decision Records (D-07, D-19–D-24)
+│   ├── requisitos/    # Technical specification and requirements
+│   └── uml/           # PlantUML diagrams (component, deployment, sequence…)
+├── infra/
+│   ├── host/          # nftables + hardening units
+│   └── terraform/     # Hetzner VPS provisioning
+├── leia aqui/         # PRD and ERD (physical data model)
+├── proto/runtime/v1/  # gRPC contract between API and runner
+├── scan/              # Secret-masking helper (gitleaks check)
+├── skills/            # Audit skills (hive-review, hive-fix, hive-vuln-*, …)
+├── src/
+│   ├── app/           # NestJS API (jobs, credits, findings, webhooks…)
+│   ├── hive-scanners/ # Pi extension: read-only scanner tools
+│   ├── pi-runner/     # Sandboxed agent launch
+│   ├── runner/        # Fetch / sandbox / inference proxy
+│   ├── runtime/       # gRPC server side
+│   └── scanners/      # gitleaks / Trivy / OSV / Semgrep wrappers
+└── tests/             # Unit + integration tests (Bun test)
 ```
 
-O agente não tem shell, rede nem escrita no repositório do cliente: só ferramentas de leitura (`read`, `grep`, `find`, `ls`) e as da extensão, com `tool_call` hook bloqueando o resto.
+## Getting started
 
-## Stack
+### Prerequisites
 
-- **SaaS**: NestJS em Bun LTS
-- **Motor de revisão**: Pi upstream (versão fixada) + extensão própria + skills de auditoria
-- **Scanners**: gitleaks, Semgrep com regras locais da HIVE (heurísticas referenciadas a OWASP Top 10 Web 2025, API Security Top 10 2023, ASVS 5.0.0 e Cheat Sheets), Trivy e OSV-Scanner (bases offline)
-- **Banco**: Postgres com row-level security por tenant
-- **CI**: GitHub Actions + Bun
+- [Bun](https://bun.sh) (LTS) — the single runtime for everything.
+- PostgreSQL 17 — only needed for the database-backed test suites
+  (the rest of the tests run without a database).
 
-## Como rodar
+### Install and verify
 
 ```bash
-bun install --ignore-scripts
-bun run lint     # biome check .
-bun run test     # bun test
-bun run build    # bun build ./src/index.ts --outdir ./dist
+bun install --frozen-lockfile --ignore-scripts
+
+bun run lint    # biome check .
+bun run test    # bun test tests
+bun run build   # bun build ./src/index.ts --outdir ./dist
 ```
 
-## Rodando os testes localmente
+### Run the API
 
-1. Instale as dependências respeitando o lockfile (mesmo comando do CI):
+```bash
+bun src/main.ts
+```
 
-   ```bash
-   bun install --frozen-lockfile --ignore-scripts
-   ```
+> `bun run build` compiles the library entrypoint (`src/index.ts`); the actual
+> HTTP server starts with `bun src/main.ts`.
 
-2. Gere os tokens do console (`apps/console/src/styles/tokens.css`). O arquivo é gerado, não versionado, e sem ele alguns testes da raiz falham:
+### Run the console
 
-   ```bash
-   cd apps/console && bun run tokens && cd -
-   ```
+```bash
+cd apps/console
+bun install
+bun run dev      # Vite dev server
+```
 
-3. Aponte `TEST_DATABASE_URL` para um PostgreSQL 17 **de teste** (descartável). O nome do banco precisa conter `test`; sem a variável, os testes de banco são pulados. Exemplo genérico com Docker, usando credenciais locais de exemplo:
+### Database-backed tests
 
-   ```bash
-   docker run -d --name hive-pg-test -p 5432:5432 \
-     -e POSTGRES_PASSWORD=<senha-local> -e POSTGRES_DB=hive_test postgres:17
-   export TEST_DATABASE_URL="postgres://postgres:<senha-local>@127.0.0.1:5432/hive_test"
-   ```
+The integration suites (`tests/db`, `tests/app`, `tests/benchmark`) run only when
+`TEST_DATABASE_URL` points at a throwaway database whose name contains `test`:
 
-   Nunca aponte essa variável para um banco com dados reais: os testes aplicam migrações e escrevem dados.
+```bash
+export TEST_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/hive_test"
+bun run test
+```
 
-4. Rode lint e testes:
+The CI workflow spins up an ephemeral Postgres for exactly this.
 
-   ```bash
-   bun run lint
-   bun test tests
-   ```
+## CLI
 
-## CI
+HIVE ships a command-line interface for running the deterministic scan locally:
 
-Pipeline em `.github/workflows/ci.yml` — roda em todo PR e push na `main`:
+```bash
+hive doctor                 # check prerequisites (binaries, pinned versions, offline DBs)
+hive audit ./my-repo        # run the full scan and print a pretty report
+hive audit . --scanner gitleaks --format json --output findings.json
+```
 
-1. Setup Bun LTS
-2. Cache de dependências (`~/.bun/install/cache`)
-3. Install com `--frozen-lockfile --ignore-scripts`
-4. Lint → Test → Build
+- **Commands:** `hive audit <path>`, `hive doctor`, `hive version`.
+- **Formats:** `pretty` (default — colors, progress bar, findings table),
+  `table`, `json`, `sarif`, `markdown`.
+- **Exit codes:** `0` no findings, `1` findings at/above `--fail-on`, `2`
+  execution error. It fails closed — a scanner error is never reported as
+  "no findings".
+- **Prerequisites:** pinned scanner binaries (gitleaks `8.30.1`, semgrep
+  `1.183.0`, trivy `0.72.0`, osv-scanner `2.7.0`) plus the offline trivy/OSV
+  databases. `hive doctor` reports exactly what is missing and how to install it.
 
-## Documentos de referência
+See [`docs/cli.md`](docs/cli.md) for the full specification.
 
-- `docs/requisitos/HIVE Code Audit — Especificação Técnica de Implementação v2.0.docx`
-- `docs/requisitos/SecOps HIVE_anl_codigo.docx` (projeto v1.7)
+## Documentation
 
-Decisões e faseamento acompanhados no Jira (projeto KAN "Desenvolvimento HIVE").
+| Document | Purpose |
+|---|---|
+| [`leia aqui/PRD.md`](leia%20aqui/PRD.md) | Product requirements, phased delivery (F1–F4) |
+| [`leia aqui/ERD.md`](leia%20aqui/ERD.md) | Physical data model and integrity notes |
+| [`docs/requisitos/`](docs/requisitos/) | Technical implementation spec + interface requirements |
+| [`docs/decisoes/`](docs/decisoes/) | Architecture Decision Records (D-07, D-19–D-24) |
+| [`docs/uml/`](docs/uml/) | PlantUML diagrams (source `.puml` + rendered `.png`) |
+| [`docs/cli.md`](docs/cli.md) | CLI specification and usage guide |
+| [`AGENTS.MD`](AGENTS.MD) | Working rules for AI agents and contributors |
+
+## Security
+
+Security is the product, not a bolt-on. A few principles we refuse to bend:
+
+- **Fail closed.** A scanner error is never reported as "no findings".
+- **Least privilege per stage.** Each pipeline stage gets only the network and
+  credential it needs, and nothing more.
+- **No trust in audited code.** Client repository content is data, never
+  instructions; scripts from it are never executed.
+- **Secrets never persist in the clear.** Credentials are masked at the source
+  (`RN-33`) before reaching the database or logs.
+- **Tamper-evident history.** `audit_events` and `credit_ledger` are
+  append-only; the audit chain breaks if a row is altered.
+
+### Reporting a vulnerability
+
+If you find a vulnerability in **HIVE Code Audit itself**, please report it
+privately rather than opening a public issue. Open a
+[security advisory](https://github.com/Hive-Sec/Code_Audit/security/advisories/new)
+and we will respond as fast as we can.
+
+## Project status
+
+**Pre-release.** The individual components — API, scanners, sandboxed agent,
+credit metering, console — are implemented and tested, but the end-to-end flow
+(API → worker → scan → AI → cleanup) is still being wired together, and the
+console currently runs against mock data. See the issue tracker for what's in
+flight.
+
+## Contributing
+
+The repository is not open for public contributions yet; it is shared with the
+team while it matures toward an open-source release. If you do contribute:
+
+- Branch from `main` as `agent/KAN-<n>-<slug>` (or `feat/<slug>`), one ticket
+  per branch.
+- Open pull requests as **drafts**; never push to `main`, never `--force`.
+- Run `bun run lint` and `bun run test` before opening a PR, and state in the
+  description what you ran and the result.
+- Tests are mandatory for new behavior; follow the existing red-green-refactor
+  discipline.
+
+## License
+
+Not yet licensed — the project is currently **proprietary**. A license will be
+chosen when the repository is opened to the public. Until then, all rights are
+reserved by HIVE.
