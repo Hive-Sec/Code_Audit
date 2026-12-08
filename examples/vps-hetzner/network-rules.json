@@ -1,5 +1,5 @@
 {
-  "_comment": "Single source of the network firewall rules (section 3.3). Terraform reads this file and tests/infra checks it against the spec. Symbolic origins: internet, admin, vps_a, vps_b.",
+  "_comment": "Single source of the network firewall rules (section 3.3). Terraform reads this file and examples/vps-hetzner/tests checks it against the spec. Symbolic origins: internet, admin, vps_a, vps_b.",
   "vps_a": {
     "inbound": [
       {

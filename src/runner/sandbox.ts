@@ -23,7 +23,7 @@ import { isAbsolute, join, relative, resolve } from "node:path";
  *   e geração de comprovante criptográfico de descarte (discardReceipt).
  */
 
-/** UID e GID fixados do usuário do sandbox na VPS B (infra/host/nftables-vps-b.conf). */
+/** UID e GID fixados do usuário do sandbox na VPS B (examples/vps-hetzner/host/nftables-vps-b.conf). */
 export const HIVE_SANDBOX_UID = 991;
 export const HIVE_SANDBOX_GID = 991;
 

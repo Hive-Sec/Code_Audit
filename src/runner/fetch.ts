@@ -6,7 +6,7 @@ import { join } from "node:path";
  *
  * Roda no host da VPS B sob o UID `hive-fetch`, fora do sandbox do agente, e
  * entrega ao SCAN uma árvore somente leitura. O firewall do host já limita a
- * saída aos hosts do GitHub (infra/host/nftables-vps-b.conf); aqui a mesma
+ * saída aos hosts do GitHub (examples/vps-hetzner/host/nftables-vps-b.conf); aqui a mesma
  * regra é imposta de dentro: só https para github.com, sem protocolo auxiliar.
  *
  * O token de leitura vive em um arquivo 0600 dentro do diretório descartável —

@@ -5,7 +5,7 @@ import type { JobBudgetTracker } from "./budget";
  *
  * Único destino de rede que o sandbox do Pi alcança durante ANALYZE — a
  * restrição de rede em si é responsabilidade do host/firewall (D-20,
- * infra/host/nftables-vps-b.conf); este módulo é o lado aplicativo: dono
+ * examples/vps-hetzner/host/nftables-vps-b.conf); este módulo é o lado aplicativo: dono
  * exclusivo da chave do provedor, com teto de gasto por máquina,
  * teto de tokens por faixa de repositório (KAN-93, RF-IA-06, P-07) e
  * contagem de tokens por job para o usage_meter.
