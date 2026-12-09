@@ -182,6 +182,30 @@ GitHub and the runtime gRPC API are optional and off by default:
   `RUNTIME_PORT`, default `50051`) and its heartbeat sweeper, and then requires
   `RUNTIME_TLS_CERT`, `RUNTIME_TLS_KEY` and `RUNTIME_TLS_CA`.
 
+#### In-process review worker (KAN-95)
+
+The same process runs the review worker (`src/worker/`): it claims `queued`
+jobs straight from `RuntimeService` (no gRPC), copies the local project to
+`HIVE_WORK_DIR/<jobId>`, runs the four pinned scanners (any scanner error fails
+the job, never "no findings"), runs the Pi agent when an AI key is configured,
+deletes the copy and reports the findings with a discard receipt.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HIVE_WORKER_ENABLED` | `true` | `false` does not start the loop (tests, read-only instances) |
+| `HIVE_WORKER_POLL_MS` | `2000` | Queue poll interval |
+| `HIVE_WORKER_CONCURRENCY` | `1` | Jobs at the same time |
+| `HIVE_WORKER_HEARTBEAT_MS` | `10000` | Heartbeat interval during a job (cancel/kill switch arrive here) |
+| `HIVE_WORK_DIR` | `/var/lib/hive/work` | Ephemeral job directories; must be outside `HIVE_PROJECTS_DIR` |
+| `HIVE_AI_API_KEY` / `HIVE_AI_API_KEY__FILE` | — | Provider key; without it the job finishes with scanners only (`analysis_skipped_no_ai_key` event) |
+| `HIVE_AI_BASE_URL`, `HIVE_AI_MODEL` | — | Required when a key is set (OpenAI-compatible chat completions) |
+| `HIVE_PI_BIN`, `HIVE_SKILLS_DIR` | `node_modules/.bin/pi`, `skills` | Pinned Pi binary and HIVE skills |
+
+The AI key stays in the worker: the Pi talks to an in-process inference proxy
+on `127.0.0.1` (random port) with a dummy key, and its environment is built from
+scratch. Scanner binaries are looked up in `PATH`. Creating review jobs through
+the API is not part of this step yet (KAN-95 part 2).
+
 ### Run the console
 
 ```bash

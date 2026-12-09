@@ -92,21 +92,23 @@ Constraint `users_credential_check`: `password_hash IS NOT NULL OR github_id IS 
 
 ### 3.3 `repositories`
 
-Repositório GitHub autorizado dentro de um tenant.
+Repositório de um tenant: GitHub autorizado ou projeto local (subdiretório de `HIVE_PROJECTS_DIR`, 0014).
 
 | Coluna | Tipo | Nulo? / default | Regra |
 |---|---|---|---|
 | `id` | `uuid` | não | PK |
 | `tenant_id` | `uuid` | não | FK `tenants.id`; RLS forçada |
-| `github_id` | `bigint` | não | ID do repositório na API GitHub |
-| `full_name` | `text` | não | `owner/repository` |
+| `github_id` | `bigint` | sim | ID do repositório na API GitHub; nulo para projeto local (0014) |
+| `source` | `text` | não; `'github'` | CHECK: `github`, `local` (0014) |
+| `local_name` | `text` | sim | Nome do subdiretório do projeto local (0014) |
+| `full_name` | `text` | não | `owner/repository` (local: o nome do projeto) |
 | `visibility` | `text` | não | CHECK: `public`, `private`, `internal` |
 | `default_branch` | `text` | não | Branch padrão |
 | `size_kb` | `bigint` | sim | Tamanho conhecido do repositório |
 | `band` | `text` | sim | Faixa de tamanho/custo |
 | `created_at` | `timestamptz` | não; `now()` | Criação |
 
-Constraint: `UNIQUE (tenant_id, github_id)`. O esquema atual não registra a instalação/permissões da GitHub App numa tabela própria.
+Constraints: `UNIQUE (tenant_id, github_id)`; `repositories_source_identity_check` (`github` exige `github_id`, `local` exige `local_name`); índice único parcial `(tenant_id, local_name) WHERE source = 'local'` (0014). Para projeto local, `jobs.commit_sha` é o HEAD do git ou `snapshot:<sha256 do manifesto da cópia>`, validado na camada de serviço. O esquema atual não registra a instalação/permissões da GitHub App numa tabela própria.
 
 ### 3.4 `jobs`
 

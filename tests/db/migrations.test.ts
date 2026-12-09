@@ -192,6 +192,26 @@ real("migrations against Postgres", () => {
     await db`insert into login_attempts (username, ip) values ('local-1', '10.0.0.1')`;
   });
 
+  test("repositories: each source requires its identity and local names are unique per tenant (KAN-95)", async () => {
+    const { tenant } = await seed();
+    const repo = (
+      source: string,
+      githubId: number | null,
+      local: string | null,
+    ) =>
+      db`insert into repositories (id, tenant_id, github_id, source, local_name, full_name, visibility, default_branch)
+         values (${uuid()}, ${tenant}, ${githubId}, ${source}, ${local}, 'x', 'private', '')`;
+    await repo("local", null, "demo");
+    await fails(repo("local", null, "demo"));
+    await fails(repo("local", null, null));
+    await fails(repo("github", null, null));
+    await fails(repo("svn", 7, null));
+    await repo("github", 7, null);
+    const [row] =
+      await db`select source from repositories where tenant_id = ${tenant} and github_id = 1`;
+    expect(row.source).toBe("github");
+  });
+
   test("tables reference tenants: a foreign tenant id is rejected", async () => {
     await fails(
       db`insert into credit_ledger (tenant_id, entry_type, amount) values (${uuid()}, 'grant', 1)`,

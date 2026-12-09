@@ -110,6 +110,30 @@ export function assertCommitSha(commitSha: string): string {
   return sha;
 }
 
+// KAN-95: projeto local identifica a cópia pelo HEAD do git (sha1 ou sha256)
+// ou, sem git legível, pelo sha256 do manifesto da cópia com prefixo próprio.
+const LOCAL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64}|snapshot:[0-9a-f]{64})$/;
+
+/**
+ * Valida `jobs.commit_sha` conforme a origem do repositório. O formato
+ * `snapshot:<sha256>` só vale para `source = 'local'`; GitHub continua
+ * exigindo o sha completo do commit.
+ */
+export function assertSourceCommitSha(
+  commitSha: string,
+  source: "github" | "local",
+): string {
+  if (source === "github") return assertCommitSha(commitSha);
+  const sha = commitSha.trim().toLowerCase();
+  if (!LOCAL_COMMIT.test(sha)) {
+    throw new FetchError(
+      "local commit must be a git sha or snapshot:<sha256>",
+      "fetch_invalid_commit",
+    );
+  }
+  return sha;
+}
+
 /** Linha de comando fixa: nenhum parâmetro vem do cliente. */
 export function gitHardening(
   hooksDir: string,

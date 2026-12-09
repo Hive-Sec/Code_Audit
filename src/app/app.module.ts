@@ -3,6 +3,7 @@ import {
   Module,
   type NestModule,
 } from "@nestjs/common";
+import { WorkerHost } from "../worker/host";
 import { securityHeaders } from "./auth/api-error";
 import {
   AuthController,
@@ -33,7 +34,8 @@ export class AppModule implements NestModule {
         UsersController,
         ProjectsController,
       ],
-      providers: [LocalAuthService],
+      // WorkerHost: para o worker em processo antes do banco fechar (KAN-95).
+      providers: [LocalAuthService, WorkerHost],
     };
   }
 

@@ -8,6 +8,7 @@
  * Este módulo só lê com `lstat`/`O_NOFOLLOW`, nunca executa nada do projeto
  * (nem `git`, hooks ou scripts) e nunca escreve no diretório montado.
  */
+import { createHash } from "node:crypto";
 import { constants, type Dirent } from "node:fs";
 import { lstat, mkdir, open, readdir, realpath, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve, sep } from "node:path";
@@ -237,6 +238,67 @@ export async function resolveProject(
     throw new ProjectError("project_not_found", "project not found");
   }
   return real;
+}
+
+/**
+ * Commit do HEAD do projeto (sem executar `git`), ou `null` se não houver
+ * `.git` como diretório ou ele não puder ser lido com segurança.
+ */
+export async function projectHead(
+  baseDir: string,
+  name: string,
+): Promise<string | null> {
+  const dir = await resolveProject(baseDir, name);
+  const gitPath = join(dir, ".git");
+  try {
+    if (!(await lstat(gitPath)).isDirectory()) return null;
+  } catch {
+    return null;
+  }
+  return readHead(gitPath);
+}
+
+/**
+ * sha256 do manifesto de uma cópia (KAN-95): lista ordenada de
+ * `caminho\ttamanho\tsha256` de cada arquivo regular, uma linha por arquivo.
+ * Identifica o conteúdo auditado quando o projeto não tem HEAD legível.
+ * Só deve ser chamada sobre a cópia do job (nunca sobre o diretório montado).
+ */
+export async function snapshotManifestSha(dir: string): Promise<string> {
+  const lines: string[] = [];
+  const stack = [""];
+  while (stack.length > 0) {
+    const rel = stack.pop() as string;
+    for (const child of await readdir(join(dir, rel), {
+      withFileTypes: true,
+    })) {
+      const childRel = rel === "" ? child.name : `${rel}/${child.name}`;
+      if (child.isDirectory()) {
+        stack.push(childRel);
+      } else if (child.isFile()) {
+        const hash = createHash("sha256");
+        const fh = await open(
+          join(dir, childRel),
+          constants.O_RDONLY | constants.O_NOFOLLOW,
+        );
+        let size = 0;
+        try {
+          const buf = Buffer.alloc(64 * 1024);
+          for (;;) {
+            const { bytesRead } = await fh.read(buf, 0, buf.length, null);
+            if (bytesRead === 0) break;
+            size += bytesRead;
+            hash.update(buf.subarray(0, bytesRead));
+          }
+        } finally {
+          await fh.close();
+        }
+        lines.push(`${childRel}\t${size}\t${hash.digest("hex")}`);
+      }
+    }
+  }
+  lines.sort();
+  return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
 export interface SnapshotLimits {

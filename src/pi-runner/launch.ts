@@ -161,6 +161,8 @@ export function buildInvocation(
 export interface RunOptions {
   timeoutMs: number;
   onEvent?: (event: unknown) => void;
+  /** Cancelamento externo (heartbeat com continue=false, KAN-95): mata o Pi. */
+  signal?: AbortSignal;
 }
 
 export interface RunResult {
@@ -208,6 +210,9 @@ export async function runPi(
       timedOut = true;
       proc.kill();
     }, opts.timeoutMs);
+    const onAbort = () => proc.kill();
+    if (opts.signal?.aborted) proc.kill();
+    opts.signal?.addEventListener("abort", onAbort, { once: true });
     let events = 0;
     const decoder = new TextDecoder();
     let pending = "";
@@ -230,6 +235,7 @@ export async function runPi(
     }
     const exitCode = await proc.exited;
     clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onAbort);
     return { exitCode, timedOut, events };
   } finally {
     dirs.cleanup();

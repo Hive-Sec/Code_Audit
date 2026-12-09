@@ -1,16 +1,19 @@
 import type { Kysely, Transaction } from "kysely";
 import { sql } from "kysely";
+import { appendAudit } from "../app/audit/audit.repository";
 import { type Database, TenantTx } from "../app/database/database";
 import {
   type FindingsContext,
   saveFindings,
 } from "../app/findings/findings.repository";
+import { jobSource } from "../app/projects/local-repository";
 import type {
   Confidence,
   Finding,
   Severity,
   Source,
 } from "../normalizer/normalize";
+import { assertSourceCommitSha } from "../runner/fetch";
 import { maskEvidence } from "../scanners/mask";
 
 /** Contratos da seção 8.3, como chegam pelo gRPC (nomes em camelCase). */
@@ -145,6 +148,57 @@ export function resultIsRepeat(status: string): boolean {
   return FINAL.has(status);
 }
 
+/**
+ * KAN-95: o resultado só conclui um job que chegou à análise — ou ao SCAN,
+ * no modo só scanners (sem chave de IA, ANALYZE pulado).
+ */
+export function acceptsResult(status: string): boolean {
+  return status === "analyzing" || status === "scanning";
+}
+
+/** Comprovante de descarte (mesmo formato de `discardSandbox`). */
+export interface DiscardReceiptPayload {
+  jobId: string;
+  receiptSha256: string;
+  timestamp: string;
+  purgedPaths: string[];
+}
+
+/**
+ * Lê o comprovante enviado no result (JSON). Ausente, malformado ou de outro
+ * job → `null`: o result é recusado em vez de concluir sem prova de descarte.
+ */
+export function parseDiscardReceipt(
+  raw: string | undefined,
+  jobId: string,
+): DiscardReceiptPayload | null {
+  if (!raw || raw.trim() === "") return null;
+  let v: unknown;
+  try {
+    v = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (typeof v !== "object" || v === null) return null;
+  const r = v as Record<string, unknown>;
+  if (
+    r.jobId !== jobId ||
+    typeof r.receiptSha256 !== "string" ||
+    !/^[0-9a-f]{64}$/.test(r.receiptSha256) ||
+    typeof r.timestamp !== "string" ||
+    !Array.isArray(r.purgedPaths) ||
+    !r.purgedPaths.every((p) => typeof p === "string")
+  ) {
+    return null;
+  }
+  return {
+    jobId,
+    receiptSha256: r.receiptSha256,
+    timestamp: r.timestamp,
+    purgedPaths: r.purgedPaths as string[],
+  };
+}
+
 const num = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 
@@ -215,7 +269,9 @@ export class RuntimeService {
       select * from runtime_claim(${req.runtimeId})
     `.execute(this.db);
     const row = claimed.rows[0];
-    if (!row) return {};
+    // Fila vazia: a função devolve um composite nulo, que vira uma linha de
+    // nulos no `select * from` (ver tests/db/queue.test.ts).
+    if (!row || !row.id) return {};
 
     const repo = await this.withTenant(row.tenant_id, (trx) =>
       trx
@@ -303,18 +359,31 @@ export class RuntimeService {
     if (!owner || !ownsJob(owner.claimedBy, res.runtimeId)) {
       return { accepted: false, detail: "not_owner" };
     }
+    // KAN-95 (RN-31): sem comprovante de descarte não há conclusão — a cópia
+    // do código pode ainda existir.
+    const receipt = parseDiscardReceipt(res.discardReceipt, res.jobId);
+    if (!receipt) {
+      return { accepted: false, detail: "missing_discard_receipt" };
+    }
     if (resultIsRepeat(owner.status)) {
       return { accepted: true, detail: `already ${owner.status}` };
+    }
+    if (!acceptsResult(owner.status)) {
+      return { accepted: false, detail: `invalid_state ${owner.status}` };
     }
 
     const findings = res.findings.map(toFinding);
 
-    await this.withTenant(owner.tenantId, async (trx) => {
+    const done = await this.withTenant(owner.tenantId, async (trx) => {
+      // Trava a linha: dois results concorrentes não gravam duas vezes.
       const job = await trx
         .selectFrom("jobs")
-        .select(["repository_id"])
+        .select(["repository_id", "status"])
         .where("id", "=", res.jobId)
+        .where("tenant_id", "=", owner.tenantId)
+        .forUpdate()
         .executeTakeFirstOrThrow();
+      if (!acceptsResult(job.status)) return false;
 
       const ctx: FindingsContext = {
         tenantId: owner.tenantId,
@@ -334,10 +403,67 @@ export class RuntimeService {
           }),
         })
         .where("id", "=", res.jobId)
+        .where("tenant_id", "=", owner.tenantId)
         .execute();
+      await appendAudit(
+        trx,
+        { tenantId: owner.tenantId },
+        {
+          actor_type: "system",
+          actor_id: res.runtimeId,
+          action: "job.discard",
+          target: res.jobId,
+          job_id: res.jobId,
+          params: receipt,
+        },
+      );
+      return true;
     });
+    if (!done) return { accepted: true, detail: "already finished" };
 
     return { accepted: true, detail: "" };
+  }
+
+  /**
+   * KAN-95: grava a identidade do código auditado (HEAD do git ou manifesto
+   * da cópia), validada conforme a origem do repositório do job.
+   */
+  async recordCommit(req: {
+    runtimeId: string;
+    jobId: string;
+    commitSha: string;
+  }): Promise<Ack> {
+    const owner = await this.owner(req.jobId);
+    if (!owner || !ownsJob(owner.claimedBy, req.runtimeId)) {
+      return { accepted: false, detail: "not_owner" };
+    }
+    if (!canContinue(owner.status)) {
+      return { accepted: false, detail: owner.status };
+    }
+    return this.withTenant(owner.tenantId, async (trx) => {
+      const src = await jobSource(trx, owner.tenantId, req.jobId);
+      if (!src) return { accepted: false, detail: "job_not_found" };
+      let sha: string;
+      try {
+        sha = assertSourceCommitSha(req.commitSha, src.source);
+      } catch {
+        return { accepted: false, detail: "invalid_commit" };
+      }
+      await trx
+        .updateTable("jobs")
+        .set({ commit_sha: sha })
+        .where("id", "=", req.jobId)
+        .where("tenant_id", "=", owner.tenantId)
+        .execute();
+      return { accepted: true, detail: "" };
+    });
+  }
+
+  /** KAN-95: origem do repositório do job (para o worker achar o projeto local). */
+  async jobSource(job: { id: string; tenantId: string }) {
+    return this.withTenant(job.tenantId, (trx) =>
+      jobSource(trx, job.tenantId, job.id),
+    );
   }
 
   async fail(req: FailRequest): Promise<Ack> {
