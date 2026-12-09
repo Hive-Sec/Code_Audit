@@ -84,7 +84,7 @@ As fases abaixo refletem o faseamento da especificação e o Jira; não são uma
 6. **RESULTADO:** findings, cobertura, consumo, eventos e relatório SARIF/JSON são apresentados ao operador/cliente autorizado.
 7. **CLEANUP:** clone e diretórios temporários são removidos; a conclusão só deve ser declarada após confirmação do descarte.
 
-**Estado atual:** os componentes e contratos dessas etapas existem, mas o worker de produção ainda não os encadeia. `POST /v1/jobs/validate` apenas valida a entrada e não cria/enfileira um job real.
+**Estado atual:** no container único (D-26) o worker em processo encadeia FETCH (cópia do projeto local), SCAN, ANALYZE (quando há chave de IA), CLEANUP e resultado. Jobs de revisão (`mode: scan`) são criados e confirmados pela API (`POST /api/v1/projects/:name/jobs`, `confirm-scope`, `confirm-run`, KAN-95); o FETCH a partir do GitHub e o modo Fix ainda não estão ligados. Na instância self-hosted os créditos ficam desligados por padrão (`HIVE_CREDITS_ENABLED=false`, KAN-103): o gate 2 não reserva crédito e o limite é o teto de tokens/turnos por job.
 
 ### 6.3 Finding e relatório
 

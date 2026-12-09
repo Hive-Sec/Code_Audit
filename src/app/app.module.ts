@@ -48,6 +48,7 @@ export class AppModule implements NestModule {
         MeController,
         UsersController,
         ProjectsController,
+        JobsController,
       );
   }
 }

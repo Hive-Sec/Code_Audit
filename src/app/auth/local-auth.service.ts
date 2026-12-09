@@ -307,7 +307,8 @@ export class LocalAuthService {
     return result;
   }
 
-  private async run<T>(fn: (tx: Tx, tenantId: string) => Promise<T>) {
+  /** Tenant da instância (único no modo self-hosted); 503 antes do bootstrap. */
+  async instanceTenantId(): Promise<string> {
     if (!this.tenantId) {
       const found = await findInstanceTenant(this.db);
       if (!found) {
@@ -319,7 +320,11 @@ export class LocalAuthService {
       }
       this.tenantId = found;
     }
-    const tenantId = this.tenantId;
+    return this.tenantId;
+  }
+
+  private async run<T>(fn: (tx: Tx, tenantId: string) => Promise<T>) {
+    const tenantId = await this.instanceTenantId();
     return this.tenantTx.run(tenantId, (tx) => fn(tx, tenantId));
   }
 

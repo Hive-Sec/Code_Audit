@@ -1,7 +1,7 @@
 /**
  * Formato de erro e cabeçalhos das rotas de autenticação local (KAN-75):
  * `{ "error": { "code": "...", "message": "..." } }`. As rotas antigas
- * (/health, /v1/jobs/validate, /webhooks/github) não usam isto.
+ * (/health, /webhooks/github) não usam isto.
  */
 import {
   type ArgumentsHost,

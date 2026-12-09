@@ -8,8 +8,8 @@ import {
   InvalidTransition,
   type JobStatus,
   TERMINAL_STATUSES,
+  appliedCreditEffect,
   canTransition,
-  creditEffect,
 } from "./state";
 
 // KAN-68 (RF-JOB-09): o operador cancela ou retoma um job pela própria janela.
@@ -24,6 +24,12 @@ export interface ControlContext {
   /** Quem pediu: entra na trilha como autor da ação. */
   actorId: string;
   actorType?: "user" | "operator" | "system";
+  /**
+   * KAN-103: `false` torna os efeitos de crédito no-op. Ausente vale `true`
+   * (comportamento anterior, usado pelo kill switch); a API passa
+   * `config.creditsEnabled`.
+   */
+  creditsEnabled?: boolean;
 }
 
 export interface ControlPlan {
@@ -69,6 +75,7 @@ const RESUMABLE: readonly JobStatus[] = [
 export function planControl(
   status: JobStatus,
   action: ControlAction,
+  creditsEnabled = true,
 ): ControlPlan {
   if (TERMINAL_STATUSES.includes(status)) throw new JobFinished(status);
   const to: JobStatus = action === "cancel" ? "canceled" : "queued";
@@ -76,7 +83,7 @@ export function planControl(
   if (action === "resume" && !RESUMABLE.includes(status)) {
     throw new InvalidTransition(status, to);
   }
-  return { to, effect: creditEffect(status, to) };
+  return { to, effect: appliedCreditEffect(status, to, creditsEnabled) };
 }
 
 interface JobRow {
@@ -97,12 +104,14 @@ async function apply(
     .selectFrom("jobs")
     .select(["status", "reserved_credits"])
     .where("id", "=", jobId)
+    // Filtro explícito além da RLS (o papel de teste pode ser superusuário).
+    .where("tenant_id", "=", ctx.tenantId)
     .forUpdate()
     .executeTakeFirst()) as unknown as JobRow | undefined;
   if (!job) throw new JobNotFound(jobId);
 
   const from = job.status as JobStatus;
-  const plan = planControl(from, action);
+  const plan = planControl(from, action, ctx.creditsEnabled ?? true);
 
   let released = 0n;
   let debited = 0n;
@@ -136,6 +145,7 @@ async function apply(
         : { status: plan.to, finished_at: new Date() },
     )
     .where("id", "=", jobId)
+    .where("tenant_id", "=", ctx.tenantId)
     .execute();
 
   await appendAudit(

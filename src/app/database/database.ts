@@ -1,5 +1,6 @@
 import { Inject, Injectable, type OnApplicationShutdown } from "@nestjs/common";
 import {
+  type ColumnType,
   type Generated,
   Kysely,
   PostgresDialect,
@@ -38,6 +39,12 @@ export interface Database {
     tool_versions: unknown;
     model_ids: unknown;
     created_by: string | null;
+    /** `Idempotency-Key` da criação pela API (0015); único por tenant e usuário. */
+    idempotency_key: ColumnType<
+      string | null,
+      string | null | undefined,
+      string | null
+    >;
     reserved_credits: string;
     charged_credits: string | null;
     finished_at: Date | null;

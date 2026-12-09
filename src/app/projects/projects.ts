@@ -181,29 +181,39 @@ export async function listProjects(baseDir: string): Promise<ProjectSummary[]> {
     )
     .map((e) => e.name)
     .sort();
-  return Promise.all(
-    dirs.map(async (name) => {
-      const dir = join(base, name);
-      const gitPath = join(dir, ".git");
-      let isGitRepo = false;
-      let head: string | null = null;
-      try {
-        const st = await lstat(gitPath);
-        // `.git` como arquivo (worktree/submódulo) aponta para fora do
-        // projeto: conta como repositório, mas o HEAD não é lido.
-        isGitRepo = st.isDirectory() || st.isFile();
-        if (st.isDirectory()) head = await readHead(gitPath);
-      } catch {
-        // Sem `.git`: não é repositório.
-      }
-      return {
-        name,
-        sizeBytes: await approximateSize(dir),
-        isGitRepo,
-        head,
-      };
-    }),
-  );
+  return Promise.all(dirs.map((name) => summarize(join(base, name), name)));
+}
+
+async function summarize(dir: string, name: string): Promise<ProjectSummary> {
+  const gitPath = join(dir, ".git");
+  let isGitRepo = false;
+  let head: string | null = null;
+  try {
+    const st = await lstat(gitPath);
+    // `.git` como arquivo (worktree/submódulo) aponta para fora do
+    // projeto: conta como repositório, mas o HEAD não é lido.
+    isGitRepo = st.isDirectory() || st.isFile();
+    if (st.isDirectory()) head = await readHead(gitPath);
+  } catch {
+    // Sem `.git`: não é repositório.
+  }
+  return {
+    name,
+    sizeBytes: await approximateSize(dir),
+    isGitRepo,
+    head,
+  };
+}
+
+/**
+ * Resumo de um projeto só (KAN-95), com as mesmas regras de `listProjects`
+ * e a validação de `resolveProject`.
+ */
+export async function projectSummary(
+  baseDir: string,
+  name: string,
+): Promise<ProjectSummary> {
+  return summarize(await resolveProject(baseDir, name), name);
 }
 
 /**

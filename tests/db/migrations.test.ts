@@ -107,6 +107,21 @@ real("migrations against Postgres", () => {
     await fails(bad("scan", "running"));
   });
 
+  test("jobs: an idempotency key is unique per tenant and user, and at most 64 chars (KAN-95)", async () => {
+    const { tenant, user, repo } = await seed();
+    const job = (key: string | null, by: string | null = user) =>
+      db`insert into jobs (id, tenant_id, repository_id, commit_sha, mode, status, scope, band, max_attempts, reserved_credits, created_by, idempotency_key)
+         values (${uuid()}, ${tenant}, ${repo}, 'pending', 'scan', 'draft', '{}'::jsonb, 'small', 3, 0, ${by}, ${key})`;
+    await job("k-1");
+    await fails(job("k-1"));
+    await job(null);
+    await job(null);
+    await fails(job("x".repeat(65)));
+    const other = uuid();
+    await db`insert into users (id, github_id, login) values (${other}, ${Math.floor(Math.random() * 1e9)}, 'other')`;
+    await job("k-1", other);
+  });
+
   test("jobs has a partial index for the queue", async () => {
     const [row] =
       await db`select indexdef from pg_indexes where indexname = 'jobs_queue_idx'`;
