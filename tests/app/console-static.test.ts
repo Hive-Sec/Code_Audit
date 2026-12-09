@@ -31,6 +31,10 @@ const config: AppConfig = {
   adminPasswordFile: null,
   instanceName: "default",
   cookieSecure: false,
+  githubEnabled: true,
+  runtimeGrpcEnabled: true,
+  projectsDir: "/projects",
+  creditsEnabled: false,
 };
 
 const INDEX = "<!doctype html><title>console</title>";

@@ -1,8 +1,8 @@
 // Seção 8.1 da spec: máquina de estados do job com 3 gates e um laço de retry.
 // Regra única deste módulo: só as transições listadas aqui são aceitas, e cada
 // uma diz o que acontece com a reserva de crédito (RN-10, RN-11, RN-12).
-// ponytail: ainda não há caminho de escrita de job na API (KAN-67/KAN-68), então
-// nada importa este módulo em produção; ligar quando a transição for gravada.
+// Usado pelos gates da API (KAN-95, jobs.service.ts) e por cancelar/retomar
+// (control.ts).
 
 export const JOB_STATUSES = [
   "draft",
@@ -113,4 +113,18 @@ export function creditEffect(from: JobStatus, to: JobStatus): CreditEffect {
     default:
       return "none";
   }
+}
+
+/**
+ * KAN-103: efeito no crédito que de fato se aplica. Com créditos desligados
+ * (instância self-hosted, `HIVE_CREDITS_ENABLED=false`) todo efeito vira no-op;
+ * a transição continua validada e a medição de uso continua sendo gravada.
+ */
+export function appliedCreditEffect(
+  from: JobStatus,
+  to: JobStatus,
+  creditsEnabled: boolean,
+): CreditEffect {
+  const effect = creditEffect(from, to);
+  return creditsEnabled ? effect : "none";
 }

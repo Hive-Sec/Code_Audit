@@ -203,8 +203,32 @@ deletes the copy and reports the findings with a discard receipt.
 
 The AI key stays in the worker: the Pi talks to an in-process inference proxy
 on `127.0.0.1` (random port) with a dummy key, and its environment is built from
-scratch. Scanner binaries are looked up in `PATH`. Creating review jobs through
-the API is not part of this step yet (KAN-95 part 2).
+scratch. Scanner binaries are looked up in `PATH`.
+
+#### Review jobs through the API (KAN-95, KAN-103)
+
+All routes need a session; mutations also need the CSRF header. Errors use the
+`{ "error": { "code", "message" } }` format.
+
+| Route | Effect |
+|---|---|
+| `POST /api/v1/projects/:name/jobs` | Creates a `draft` job: `{ "mode": "scan", "scope": { "preset": "full" } }` or `{ "preset": "custom", "include": [...], "exclude": [...] }`. Optional `Idempotency-Key` header (≤ 64 chars): the same key from the same user returns the same job |
+| `POST /api/v1/jobs/:id/confirm-scope` | Gate 1: `draft → awaiting_confirm` |
+| `POST /api/v1/jobs/:id/confirm-run` | Gate 2: `awaiting_confirm → queued` (the worker picks it up) |
+| `POST /api/v1/jobs/:id/cancel`, `/resume` | Cancel, or send an interrupted job back to the queue |
+| `GET /api/v1/jobs?cursor=&limit=` | History, newest first (`limit` ≤ 100, `nextCursor`) |
+| `GET /api/v1/jobs/:id` | Status, stages, project, commit, dates, `failureCode`, findings count |
+
+There is no free text that reaches the agent: `mode` is only `scan` and scope
+paths are relative, `[A-Za-z0-9._/-]` only, no `..`, at most 200 per list. They
+must exist in the project copy at FETCH, otherwise the job fails with
+`invalid_scope`; paths outside the scope are removed from the copy before the
+scanners run. The band comes from the project size (`src/runner/budget.ts`);
+above the largest band the job is refused (`project_too_large`).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HIVE_CREDITS_ENABLED` | `false` | Self-hosted: no credit reservation/charge in `credit_ledger` (usage is still measured, token/turn caps still apply). `true` keeps the credit flow (gate 2 reserves the band cap) |
 
 ### Run the console
 

@@ -50,6 +50,7 @@ const baseConfig = (databaseUrl: string): AppConfig => ({
   adminPasswordFile: null,
   instanceName: "default",
   cookieSecure: false,
+  creditsEnabled: false,
 });
 
 const secretFile = (content: string) => {

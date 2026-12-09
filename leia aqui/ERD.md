@@ -138,8 +138,9 @@ Unidade de trabalho de análise/correção; também é a linha central da fila e
 | `created_by` | `uuid` | sim | FK `users.id` |
 | `created_at` | `timestamptz` | não; `now()` | Criação/ordem da fila |
 | `finished_at` | `timestamptz` | sim | Encerramento |
+| `idempotency_key` | `text` | sim | `Idempotency-Key` da criação pela API, 1 a 64 caracteres (0015) |
 
-Índice parcial: `jobs_queue_idx (created_at) WHERE status = 'queued'`. A função `runtime_claim` usa esse status para reivindicar o job. Não há constraint SQL para a relação tenant–repository (não há FK composta).
+Índice parcial: `jobs_queue_idx (created_at) WHERE status = 'queued'`. Índice único parcial `jobs_idempotency_key (tenant_id, created_by, idempotency_key) WHERE idempotency_key IS NOT NULL` e índice `jobs_tenant_created_idx (tenant_id, created_at DESC, id DESC)` para o histórico paginado (0015). A função `runtime_claim` usa esse status para reivindicar o job. Não há constraint SQL para a relação tenant–repository (não há FK composta).
 
 ### 3.5 `findings`
 
@@ -329,6 +330,7 @@ As policies comparam `tenant_id` a `current_setting('app.tenant_id', true)` conv
 ### Índices declarados
 
 - `jobs_queue_idx (created_at) WHERE status='queued'` — fila.
+- `jobs_idempotency_key UNIQUE (tenant_id, created_by, idempotency_key) WHERE idempotency_key IS NOT NULL` e `jobs_tenant_created_idx (tenant_id, created_at DESC, id DESC)` — criação idempotente e histórico (0015).
 - `repositories UNIQUE (tenant_id, github_id)` — repo único por tenant.
 - `findings UNIQUE (tenant_id, job_id, fingerprint)` e índice parcial `(tenant_id, skill_id)`.
 - `audit_events` PK `(tenant_id, seq)`, índice `(tenant_id, seq)` adicional, e índice parcial `(job_id) WHERE job_id IS NOT NULL`.

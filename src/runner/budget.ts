@@ -24,6 +24,12 @@ export interface BandLimits {
   /** Limite máximo de arquivos examinados do repositório (P-07). */
   maxFiles: number;
   /**
+   * Tamanho máximo do projeto (bytes) para cair nesta faixa (RN-08, KAN-95).
+   * Acima do teto da maior faixa o job é recusado. Teto de engenharia de
+   * partida; o da faixa grande é o mesmo da cópia (DEFAULT_SNAPSHOT_LIMITS).
+   */
+  maxBytes: number;
+  /**
    * Prazo por etapa do worker (KAN-95), em ms. Passou do prazo, a etapa é
    * interrompida e o job falha com `timeout`. Teto de engenharia de partida.
    */
@@ -31,6 +37,7 @@ export interface BandLimits {
 }
 
 const MINUTE = 60_000;
+const MB = 1024 * 1024;
 
 /**
  * Tetos por faixa de repositório (P-07, P-10, RF-IA-06, RN-08..09).
@@ -42,6 +49,7 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 15,
     reservedCreditsCap: 60n,
     maxFiles: 200,
+    maxBytes: 10 * MB,
     stageTimeoutMs: {
       fetch: 2 * MINUTE,
       scan: 10 * MINUTE,
@@ -54,6 +62,7 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 35,
     reservedCreditsCap: 200n,
     maxFiles: 1_000,
+    maxBytes: 100 * MB,
     stageTimeoutMs: {
       fetch: 5 * MINUTE,
       scan: 20 * MINUTE,
@@ -66,6 +75,7 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 60,
     reservedCreditsCap: 600n,
     maxFiles: 5_000,
+    maxBytes: 500 * MB,
     stageTimeoutMs: {
       fetch: 10 * MINUTE,
       scan: 40 * MINUTE,
@@ -73,6 +83,18 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     },
   },
 };
+
+/**
+ * Faixa pelo tamanho do projeto (RN-08): a menor faixa que comporta
+ * `sizeBytes`, ou `null` acima do teto da maior (o job é recusado).
+ */
+export function bandForSize(sizeBytes: number): RepositoryBand | null {
+  if (!Number.isFinite(sizeBytes) || sizeBytes < 0) return null;
+  for (const band of ["small", "medium", "large"] as const) {
+    if (sizeBytes <= BAND_LIMITS[band].maxBytes) return band;
+  }
+  return null;
+}
 
 /** Normaliza alias de faixa (S/M/L, pequeno/médio/grande, small/medium/large). */
 export function normalizeBand(raw: string): RepositoryBand {

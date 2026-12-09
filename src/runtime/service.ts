@@ -311,7 +311,7 @@ export class RuntimeService {
     if (!canContinue(owner.status)) {
       return { continue: false, renewedReadToken: "", reason: owner.status };
     }
-    await this.withTenant(owner.tenantId, (trx) =>
+    const updated = await this.withTenant(owner.tenantId, (trx) =>
       trx
         .updateTable("jobs")
         .set({
@@ -319,8 +319,15 @@ export class RuntimeService {
           ...(LIVE.has(req.stage) ? { status: req.stage } : {}),
         })
         .where("id", "=", req.jobId)
-        .execute(),
+        // Recheca no próprio update: um cancelamento (API, kill switch) que
+        // chegou depois do `owner()` não pode ser desfeito pelo heartbeat.
+        .where("status", "in", [...LIVE])
+        .where("claimed_by", "=", req.runtimeId)
+        .executeTakeFirst(),
     );
+    if (Number(updated.numUpdatedRows) === 0) {
+      return { continue: false, renewedReadToken: "", reason: "not_live" };
+    }
     // renovação do token de leitura entra com a GitHub App (KAN-43)
     return { continue: true, renewedReadToken: "", reason: "" };
   }

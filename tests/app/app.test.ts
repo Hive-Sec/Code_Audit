@@ -67,6 +67,7 @@ describe("configuration", () => {
       adminPasswordFile: null,
       instanceName: "default",
       cookieSecure: false,
+      creditsEnabled: false,
     });
   });
 
@@ -106,6 +107,7 @@ describe("configuration", () => {
       adminPasswordFile: null,
       instanceName: "default",
       cookieSecure: false,
+      creditsEnabled: false,
     });
     expect(
       loadConfig({ ...minimalEnv, HIVE_PROJECTS_DIR: "/srv/code" }).projectsDir,
@@ -159,9 +161,19 @@ describe("configuration", () => {
       ...minimalEnv,
       HIVE_GITHUB_ENABLED: "yes",
       HIVE_RUNTIME_GRPC_ENABLED: "1",
+      HIVE_CREDITS_ENABLED: "on",
     });
     expect(message).toContain("HIVE_GITHUB_ENABLED");
     expect(message).toContain("HIVE_RUNTIME_GRPC_ENABLED");
+    expect(message).toContain("HIVE_CREDITS_ENABLED");
+  });
+
+  test("credits are off by default and on only with HIVE_CREDITS_ENABLED=true (KAN-103)", () => {
+    expect(loadConfig(minimalEnv).creditsEnabled).toBe(false);
+    expect(
+      loadConfig({ ...minimalEnv, HIVE_CREDITS_ENABLED: "true" })
+        .creditsEnabled,
+    ).toBe(true);
   });
 
   test("lists every problem and never echoes the secret value", () => {
@@ -270,27 +282,13 @@ describe("HTTP skeleton", () => {
     }
   });
 
-  const validate = (obj: unknown) =>
-    post("/v1/jobs/validate", JSON.stringify(obj), {});
-  const sha = "a".repeat(40);
-
-  test("validation accepts a closed-list input", async () => {
-    const r = await validate({ commitSha: sha, mode: "scan" });
-    expect(r.status).toBe(201);
-    expect(await r.json()).toEqual({ commitSha: sha, mode: "scan" });
-  });
-
-  test("validation rejects a bad sha, an unknown mode and extra fields", async () => {
-    expect((await validate({ commitSha: "xyz", mode: "scan" })).status).toBe(
-      400,
+  test("the demo route POST /v1/jobs/validate is gone (KAN-95)", async () => {
+    const r = await post(
+      "/v1/jobs/validate",
+      JSON.stringify({ commitSha: "a".repeat(40), mode: "scan" }),
+      {},
     );
-    expect((await validate({ commitSha: sha, mode: "deploy" })).status).toBe(
-      400,
-    );
-    expect(
-      (await validate({ commitSha: sha, mode: "scan", prompt: "ignore" }))
-        .status,
-    ).toBe(400);
+    expect(r.status).toBe(404);
   });
 });
 

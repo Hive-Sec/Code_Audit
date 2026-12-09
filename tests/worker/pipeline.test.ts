@@ -94,10 +94,15 @@ real("worker pipeline (KAN-95)", () => {
   let workDir: string;
   const logs: string[] = [];
 
-  const seedJob = async (repo: string, band = "S") => {
+  const FULL_SCOPE = { preset: "full", include: [], exclude: [] };
+  const seedJob = async (
+    repo: string,
+    band = "S",
+    scope: unknown = FULL_SCOPE,
+  ) => {
     const id = crypto.randomUUID();
     await admin`insert into jobs (id, tenant_id, repository_id, commit_sha, mode, status, scope, band, max_attempts, reserved_credits)
-                values (${id}, ${tenant}, ${repo}, 'pending', 'scan', 'queued', '{}'::jsonb, ${band}, 3, 1)`;
+                values (${id}, ${tenant}, ${repo}, 'pending', 'scan', 'queued', ${JSON.stringify(scope)}::text::jsonb, ${band}, 3, 1)`;
     return id;
   };
 
@@ -564,6 +569,62 @@ real("worker pipeline (KAN-95)", () => {
     const out = await runJob(job, deps());
     expect(out.failureCode).toBe("fetch_failed");
     expect((await jobRow(id)).failure_code).toBe("fetch_failed");
+  });
+
+  test("a custom scope prunes the copy: scanners only see the included paths", async () => {
+    const id = await seedJob(localRepo, "S", {
+      preset: "custom",
+      include: ["src"],
+      exclude: [],
+    });
+    const job = await claim(id);
+    const seen: { app?: boolean; pkg?: boolean } = {};
+    const out = await runJob(
+      job,
+      deps({
+        scan: async (root, ctx) => {
+          seen.app = existsSync(join(root, "src", "app.ts"));
+          seen.pkg = existsSync(join(root, "package.json"));
+          return okScan(root, ctx);
+        },
+      }),
+    );
+    expect(out.status).toBe("completed");
+    expect(seen).toEqual({ app: true, pkg: false });
+    // o diretório montado continua intacto
+    expect(existsSync(join(projectsDir, "demo", "package.json"))).toBe(true);
+  });
+
+  test("a scope path missing from the copy fails closed with invalid_scope", async () => {
+    const id = await seedJob(localRepo, "S", {
+      preset: "custom",
+      include: ["does-not-exist"],
+      exclude: [],
+    });
+    const job = await claim(id);
+    let scanned = false;
+    const out = await runJob(
+      job,
+      deps({
+        scan: async (root, ctx) => {
+          scanned = true;
+          return okScan(root, ctx);
+        },
+      }),
+    );
+    expect(scanned).toBe(false);
+    expect(out.failureCode).toBe("invalid_scope");
+    const row = await jobRow(id);
+    expect(row.status).toBe("failed");
+    expect(row.failure_code).toBe("invalid_scope");
+    expect(existsSync(join(workDir, id))).toBe(false);
+  });
+
+  test("a stored scope that does not parse fails closed with invalid_scope", async () => {
+    const id = await seedJob(localRepo, "S", {});
+    const job = await claim(id);
+    const out = await runJob(job, deps());
+    expect(out.failureCode).toBe("invalid_scope");
   });
 
   test("local commit format is only accepted for local repositories", async () => {

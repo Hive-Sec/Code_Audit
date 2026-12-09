@@ -39,6 +39,12 @@ export interface AppConfig {
   instanceName: string;
   /** `Secure` nos cookies de sessão/CSRF; ligar sempre que houver TLS. */
   cookieSecure: boolean;
+  /**
+   * KAN-103: créditos (reserva/débito no `credit_ledger`). Desligado por
+   * padrão na instância self-hosted: sem venda nem saldo, o limite real é o
+   * teto de tokens/turnos por job (src/runner/budget.ts).
+   */
+  creditsEnabled: boolean;
 }
 
 function required(
@@ -155,6 +161,12 @@ export function loadConfig(
   const adminPasswordFile = env.HIVE_ADMIN_PASSWORD__FILE || null;
   const instanceName = env.HIVE_INSTANCE_NAME || "default";
   const cookieSecure = env.HIVE_COOKIE_SECURE === "true";
+  const creditsEnabled = flag(
+    env.HIVE_CREDITS_ENABLED,
+    "HIVE_CREDITS_ENABLED",
+    false,
+    problems,
+  );
 
   // Lista todos os problemas de uma vez, sem ecoar os valores (podem ser segredos).
   if (problems.length > 0) {
@@ -179,5 +191,6 @@ export function loadConfig(
     adminPasswordFile,
     instanceName,
     cookieSecure,
+    creditsEnabled,
   };
 }

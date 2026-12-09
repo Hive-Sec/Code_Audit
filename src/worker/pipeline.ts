@@ -34,11 +34,14 @@ import {
   EXTENSION_VERSION,
 } from "./analyze";
 import type { ScanOutcome, ScanStage } from "./scan";
+import { InvalidScope, applyScope, scopeFromJson } from "./scope";
 import type { WorkerStore } from "./store";
 
 /** Códigos de falha fechados do worker. */
 export const FAILURE_CODES = [
   "fetch_failed",
+  /** Caminho do escopo ausente na cópia ou escopo gravado inválido. */
+  "invalid_scope",
   "scanner_failed",
   "analysis_failed",
   "timeout",
@@ -175,14 +178,24 @@ export async function runJob(
   // Heartbeat periódico: grava o estado atual e traz o cancelamento.
   let stage = "claimed";
   let beating = false;
-  const beat = async (): Promise<boolean> => {
-    const hb = await deps.runtime.heartbeat({
-      ...ids,
-      stage,
-      progressCode: stage,
-    });
-    if (!hb.continue) jobCtrl.abort(new StopSignal("canceled"));
-    return hb.continue;
+  // Heartbeats em fila: um periódico ainda em voo com a etapa anterior não
+  // pode gravar depois do `enter` da etapa seguinte (o status voltaria, e o
+  // result seria recusado com `invalid_state`). A etapa é lida na hora do envio.
+  let lastBeat: Promise<unknown> = Promise.resolve();
+  const beat = (): Promise<boolean> => {
+    const next = lastBeat
+      .catch(() => undefined)
+      .then(async () => {
+        const hb = await deps.runtime.heartbeat({
+          ...ids,
+          stage,
+          progressCode: stage,
+        });
+        if (!hb.continue) jobCtrl.abort(new StopSignal("canceled"));
+        return hb.continue;
+      });
+    lastBeat = next;
+    return next;
   };
   const timer = setInterval(async () => {
     if (beating || jobCtrl.signal.aborted) return;
@@ -224,7 +237,7 @@ export async function runJob(
       if (ctrl.signal.aborted && ctrl.signal.reason instanceof StopSignal) {
         throw ctrl.signal.reason;
       }
-      if (e instanceof StopSignal) throw e;
+      if (e instanceof StopSignal || e instanceof StageFailure) throw e;
       if (e instanceof AnalysisFailure && e.timedOut) {
         throw new StopSignal("timeout");
       }
@@ -274,6 +287,15 @@ export async function runJob(
         head ?? `snapshot:${await snapshotManifestSha(copyDir)}`;
       const ack = await deps.runtime.recordCommit({ ...ids, commitSha });
       if (!ack.accepted) throw new Error(`commit not recorded: ${ack.detail}`);
+      // Escopo depois do commit: o commit identifica o projeto inteiro.
+      try {
+        await applyScope(copyDir, scopeFromJson(job.scopeJson));
+      } catch (e) {
+        if (e instanceof InvalidScope) {
+          throw new StageFailure("invalid_scope", e);
+        }
+        throw e;
+      }
     });
     await emit("stage", "fetch_done");
 
@@ -381,6 +403,8 @@ export async function runJob(
   } finally {
     clearInterval(timer);
     deps.shutdown?.removeEventListener("abort", onShutdown);
+    // Nenhum heartbeat pode chegar depois do result/fail.
+    await lastBeat.catch(() => undefined);
   }
 
   // CLEANUP: sempre. Espera a etapa interrompida soltar os arquivos (com
