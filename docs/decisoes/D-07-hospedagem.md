@@ -2,6 +2,8 @@
 
 KAN-25 · 2026-10-18 · Status: decidido pelo Ysrael, a registrar na revisão da spec
 
+> **Substituída pela D-26** (implantação em Docker). Mantida como registro histórico.
+
 ## Decisão
 
 1. **Provedor: Hetzner Cloud**, com Terraform (`infra/terraform`) e `cloud-init`.
