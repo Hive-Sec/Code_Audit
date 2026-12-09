@@ -1,23 +1,18 @@
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { type Finding, normalize } from "../../normalizer/normalize";
+import { gitleaksArgs } from "../../scanners/gitleaks";
+import { osvArgs } from "../../scanners/osv";
+import { semgrepArgs } from "../../scanners/semgrep";
 import {
-  type Finding,
-  type NormalizerInput,
-  normalize,
-} from "../../normalizer/normalize";
-import {
-  type GitleaksFinding,
-  gitleaksArgs,
-  runGitleaks,
-} from "../../scanners/gitleaks";
-import { type OsvFinding, osvArgs, runOsv } from "../../scanners/osv";
-import {
-  type SemgrepFinding,
-  runSemgrep,
-  semgrepArgs,
-} from "../../scanners/semgrep";
-import { type TrivyFinding, runTrivy, trivyArgs } from "../../scanners/trivy";
+  REAL_RUNNERS,
+  type ScannerOutput,
+  type ScannerRunners,
+  runScanner,
+  toNormalizerInput,
+} from "../../scanners/suite";
+import { trivyArgs } from "../../scanners/trivy";
 import { ConfigError, type HiveConfig, loadConfig } from "../config";
 import {
   DISPLAY_NAME,
@@ -60,19 +55,7 @@ export const EXIT_OK = 0;
 export const EXIT_FINDINGS = 1;
 export const EXIT_ERROR = 2;
 
-export interface ScannerRunners {
-  gitleaks: typeof runGitleaks;
-  semgrep: typeof runSemgrep;
-  trivy: typeof runTrivy;
-  osv: typeof runOsv;
-}
-
-export const REAL_RUNNERS: ScannerRunners = {
-  gitleaks: runGitleaks,
-  semgrep: runSemgrep,
-  trivy: runTrivy,
-  osv: runOsv,
-};
+export { REAL_RUNNERS, type ScannerRunners };
 
 /** Opções cruas vindas do parser de argumentos. */
 export interface AuditOptions {
@@ -177,12 +160,6 @@ export function resolveSettings(
   return { scanners, format, failOn, jobs: Number(jobsRaw) };
 }
 
-type ScannerOutput =
-  | { scanner: "gitleaks"; findings: GitleaksFinding[] }
-  | { scanner: "semgrep"; findings: SemgrepFinding[] }
-  | { scanner: "trivy"; findings: TrivyFinding[] }
-  | { scanner: "osv"; findings: OsvFinding[] };
-
 interface ScanEnv {
   root: string;
   workDir: string;
@@ -191,40 +168,21 @@ interface ScanEnv {
   runners: ScannerRunners;
 }
 
-/** Executa um scanner pelo módulo existente; nenhum parsing de relatório acontece aqui. */
-async function runOne(
+/** Executa um scanner pelo módulo comum (src/scanners/suite.ts). */
+function runOne(
   scanner: ScannerName,
   bin: string,
   s: ScanEnv,
 ): Promise<ScannerOutput> {
-  const base = {
-    bin,
+  return runScanner(scanner, bin, {
+    root: s.root,
     workDir: s.workDir,
     systemEnv: s.env,
     timeoutMs: SCANNER_TIMEOUT_MS,
-  };
-  switch (scanner) {
-    case "gitleaks":
-      return { scanner, findings: await s.runners.gitleaks(s.root, base) };
-    case "semgrep":
-      return { scanner, findings: await s.runners.semgrep(s.root, base) };
-    case "trivy":
-      return {
-        scanner,
-        findings: await s.runners.trivy(s.root, {
-          ...base,
-          cacheDir: trivyCacheDir(s.config, s.env),
-        }),
-      };
-    case "osv":
-      return {
-        scanner,
-        findings: await s.runners.osv(s.root, {
-          ...base,
-          cacheHome: osvCacheHome(s.config, s.env),
-        }),
-      };
-  }
+    trivyCacheDir: trivyCacheDir(s.config, s.env),
+    osvCacheHome: osvCacheHome(s.config, s.env),
+    runners: s.runners,
+  });
 }
 
 /** Linha de comando para `--verbose`; caminhos temporários como marcadores, sem segredo. */
@@ -441,13 +399,7 @@ export async function runAudit(
   let result: AuditResult;
   let text: string;
   try {
-    const input: NormalizerInput = {};
-    for (const out of outputs.values()) {
-      if (out.scanner === "gitleaks") input.gitleaks = out.findings;
-      else if (out.scanner === "semgrep") input.semgrep = out.findings;
-      else if (out.scanner === "trivy") input.trivy = out.findings;
-      else input.osv = out.findings;
-    }
+    const input = toNormalizerInput(outputs.values());
     const normalized = normalize(
       input,
       deps.newId ? { newId: deps.newId } : {},

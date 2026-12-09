@@ -1,7 +1,7 @@
 import type { Finding, Severity } from "../normalizer/normalize";
+import type { ScannerName } from "../scanners/suite";
 
-export const SCANNERS = ["gitleaks", "semgrep", "trivy", "osv"] as const;
-export type ScannerName = (typeof SCANNERS)[number];
+export { SCANNERS, type ScannerName } from "../scanners/suite";
 
 export const FORMATS = [
   "pretty",

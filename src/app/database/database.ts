@@ -67,12 +67,17 @@ export interface Database {
   repositories: {
     id: string;
     tenant_id: string;
-    github_id: string;
+    /** bigint: o driver devolve como string; nulo para projeto local (0014) */
+    github_id: string | null;
     full_name: string;
     visibility: string;
     default_branch: string;
     size_kb: string | null;
     band: string | null;
+    /** Origem do código (0014): GitHub ou subdiretório de HIVE_PROJECTS_DIR. */
+    source: Generated<"github" | "local">;
+    /** Nome do subdiretório do projeto local; nulo para GitHub. */
+    local_name: string | null;
     created_at: Generated<Date>;
   };
   job_events: {

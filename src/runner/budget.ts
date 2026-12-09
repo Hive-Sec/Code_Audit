@@ -23,7 +23,14 @@ export interface BandLimits {
   reservedCreditsCap: bigint;
   /** Limite máximo de arquivos examinados do repositório (P-07). */
   maxFiles: number;
+  /**
+   * Prazo por etapa do worker (KAN-95), em ms. Passou do prazo, a etapa é
+   * interrompida e o job falha com `timeout`. Teto de engenharia de partida.
+   */
+  stageTimeoutMs: { fetch: number; scan: number; analyze: number };
 }
+
+const MINUTE = 60_000;
 
 /**
  * Tetos por faixa de repositório (P-07, P-10, RF-IA-06, RN-08..09).
@@ -35,6 +42,11 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 15,
     reservedCreditsCap: 60n,
     maxFiles: 200,
+    stageTimeoutMs: {
+      fetch: 2 * MINUTE,
+      scan: 10 * MINUTE,
+      analyze: 15 * MINUTE,
+    },
   },
   medium: {
     band: "medium",
@@ -42,6 +54,11 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 35,
     reservedCreditsCap: 200n,
     maxFiles: 1_000,
+    stageTimeoutMs: {
+      fetch: 5 * MINUTE,
+      scan: 20 * MINUTE,
+      analyze: 30 * MINUTE,
+    },
   },
   large: {
     band: "large",
@@ -49,6 +66,11 @@ export const BAND_LIMITS: Readonly<Record<RepositoryBand, BandLimits>> = {
     maxTurns: 60,
     reservedCreditsCap: 600n,
     maxFiles: 5_000,
+    stageTimeoutMs: {
+      fetch: 10 * MINUTE,
+      scan: 40 * MINUTE,
+      analyze: 60 * MINUTE,
+    },
   },
 };
 

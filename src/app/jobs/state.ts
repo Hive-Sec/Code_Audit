@@ -40,7 +40,9 @@ export const TRANSITIONS: Readonly<Record<JobStatus, readonly JobStatus[]>> = {
   queued: ["claimed", "canceled"],
   claimed: ["fetching", "queued", "failed", "canceled"],
   fetching: ["scanning", "queued", "failed", "canceled"],
-  scanning: ["analyzing", "queued", "failed", "canceled"],
+  // KAN-95: sem chave de IA (modo só scanners) o ANALYZE é pulado e o job
+  // conclui direto do SCAN.
+  scanning: ["analyzing", "completed", "queued", "failed", "canceled"],
   // No modo varredura a análise vai direto para completed, sem gate 3.
   analyzing: ["awaiting_approval", "completed", "queued", "failed", "canceled"],
   awaiting_approval: ["publishing", "canceled", "expired"],
