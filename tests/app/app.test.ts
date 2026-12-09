@@ -16,33 +16,52 @@ const MASTER_KEY = FAKE_EVIDENCE_MASTER_KEY;
 const APP_PRIVATE_KEY = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 }).privateKey.export({ type: "pkcs1", format: "pem" }) as string;
-const env = {
+// KAN-111: só estas duas são obrigatórias; GitHub e gRPC são opcionais.
+const minimalEnv = {
   DATABASE_URL: "postgres://u:p@127.0.0.1:5432/x",
+  EVIDENCE_MASTER_KEY: MASTER_KEY,
+};
+const githubEnv = {
+  HIVE_GITHUB_ENABLED: "true",
   GITHUB_WEBHOOK_SECRET: SECRET,
   GITHUB_APP_ID: "123456",
   GITHUB_APP_PRIVATE_KEY: APP_PRIVATE_KEY,
-  EVIDENCE_MASTER_KEY: MASTER_KEY,
-  PORT: "0",
+};
+const grpcEnv = {
+  HIVE_RUNTIME_GRPC_ENABLED: "true",
   RUNTIME_TLS_CERT: "/tls/api.pem",
   RUNTIME_TLS_KEY: "/tls/api-key.pem",
   RUNTIME_TLS_CA: "/tls/ca.pem",
 };
+const env = { ...minimalEnv, ...githubEnv, ...grpcEnv, PORT: "0" };
 const sign = (body: string, secret = SECRET) =>
   `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
+
+const configError = (e: Record<string, string>) => {
+  try {
+    loadConfig(e);
+  } catch (err) {
+    return (err as Error).message;
+  }
+  return "";
+};
 
 describe("configuration", () => {
   test("accepts a complete environment", () => {
     expect(loadConfig(env)).toEqual({
       port: 0,
       databaseUrl: env.DATABASE_URL,
+      githubEnabled: true,
       githubWebhookSecret: SECRET,
       githubAppId: env.GITHUB_APP_ID,
       githubAppPrivateKey: env.GITHUB_APP_PRIVATE_KEY,
       evidenceMasterKey: MASTER_KEY,
+      runtimeGrpcEnabled: true,
       runtimePort: 50051,
       runtimeTlsCert: env.RUNTIME_TLS_CERT,
       runtimeTlsKey: env.RUNTIME_TLS_KEY,
       runtimeTlsCa: env.RUNTIME_TLS_CA,
+      projectsDir: "/projects",
       adminUser: "admin",
       adminPassword: "admin",
       adminPasswordFile: null,
@@ -67,13 +86,91 @@ describe("configuration", () => {
     expect(c.cookieSecure).toBe(true);
   });
 
+  test("starts with only DATABASE_URL and EVIDENCE_MASTER_KEY (KAN-111)", () => {
+    expect(loadConfig(minimalEnv)).toEqual({
+      port: 3000,
+      databaseUrl: minimalEnv.DATABASE_URL,
+      githubEnabled: false,
+      githubWebhookSecret: null,
+      githubAppId: null,
+      githubAppPrivateKey: null,
+      evidenceMasterKey: MASTER_KEY,
+      runtimeGrpcEnabled: false,
+      runtimePort: 50051,
+      runtimeTlsCert: null,
+      runtimeTlsKey: null,
+      runtimeTlsCa: null,
+      projectsDir: "/projects",
+      adminUser: "admin",
+      adminPassword: "admin",
+      adminPasswordFile: null,
+      instanceName: "default",
+      cookieSecure: false,
+    });
+    expect(
+      loadConfig({ ...minimalEnv, HIVE_PROJECTS_DIR: "/srv/code" }).projectsDir,
+    ).toBe("/srv/code");
+  });
+
+  test("DATABASE_URL and EVIDENCE_MASTER_KEY stay required", () => {
+    const message = configError({});
+    expect(message).toContain("DATABASE_URL");
+    expect(message).toContain("EVIDENCE_MASTER_KEY");
+    expect(message).not.toContain("GITHUB");
+    expect(message).not.toContain("RUNTIME_TLS");
+  });
+
+  test("GitHub disabled ignores GITHUB_* even when they are invalid", () => {
+    const c = loadConfig({
+      ...minimalEnv,
+      HIVE_GITHUB_ENABLED: "false",
+      GITHUB_WEBHOOK_SECRET: "short",
+      GITHUB_APP_ID: "abc",
+    });
+    expect(c.githubEnabled).toBe(false);
+    expect(c.githubWebhookSecret).toBeNull();
+    expect(c.githubAppId).toBeNull();
+  });
+
+  test("GitHub enabled without its variables is an error", () => {
+    const message = configError({ ...minimalEnv, HIVE_GITHUB_ENABLED: "true" });
+    expect(message).toContain("GITHUB_WEBHOOK_SECRET");
+    expect(message).toContain("GITHUB_APP_ID");
+    expect(message).toContain("GITHUB_APP_PRIVATE_KEY");
+    expect(message).not.toContain("RUNTIME_TLS");
+  });
+
+  test("gRPC enabled without certificates is an error; disabled needs none", () => {
+    const message = configError({
+      ...minimalEnv,
+      HIVE_RUNTIME_GRPC_ENABLED: "true",
+    });
+    expect(message).toContain("RUNTIME_TLS_CERT");
+    expect(message).toContain("RUNTIME_TLS_KEY");
+    expect(message).toContain("RUNTIME_TLS_CA");
+    expect(message).not.toContain("GITHUB");
+    const c = loadConfig({ ...minimalEnv, HIVE_RUNTIME_GRPC_ENABLED: "false" });
+    expect(c.runtimeGrpcEnabled).toBe(false);
+    expect(c.runtimeTlsCert).toBeNull();
+  });
+
+  test("feature flags accept only true/false", () => {
+    const message = configError({
+      ...minimalEnv,
+      HIVE_GITHUB_ENABLED: "yes",
+      HIVE_RUNTIME_GRPC_ENABLED: "1",
+    });
+    expect(message).toContain("HIVE_GITHUB_ENABLED");
+    expect(message).toContain("HIVE_RUNTIME_GRPC_ENABLED");
+  });
+
   test("lists every problem and never echoes the secret value", () => {
-    let message = "";
-    try {
-      loadConfig({ GITHUB_WEBHOOK_SECRET: "short", PORT: "99999" });
-    } catch (e) {
-      message = (e as Error).message;
-    }
+    const message = configError({
+      HIVE_GITHUB_ENABLED: "true",
+      HIVE_RUNTIME_GRPC_ENABLED: "true",
+      GITHUB_WEBHOOK_SECRET: "short",
+      PORT: "99999",
+    });
     expect(message).toContain("DATABASE_URL");
     expect(message).toContain("GITHUB_WEBHOOK_SECRET");
     expect(message).toContain("GITHUB_APP_ID");
@@ -151,6 +248,26 @@ describe("HTTP skeleton", () => {
     expect(wrong.status).toBe(401);
     const none = await post("/webhooks/github", body, {});
     expect(none.status).toBe(401);
+  });
+
+  test("webhook is 404 when the GitHub integration is disabled (KAN-111)", async () => {
+    const off = await createApp(loadConfig({ ...minimalEnv, PORT: "0" }));
+    try {
+      await off.listen(0, "127.0.0.1");
+      const url = (await off.getUrl()).replace("[::1]", "127.0.0.1");
+      const body = '{"action":"opened"}';
+      const r = await fetch(`${url}/webhooks/github`, {
+        method: "POST",
+        body,
+        headers: {
+          "content-type": "application/json",
+          "x-hub-signature-256": sign(body),
+        },
+      });
+      expect(r.status).toBe(404);
+    } finally {
+      await off.close();
+    }
   });
 
   const validate = (obj: unknown) =>

@@ -161,6 +161,27 @@ bun src/main.ts
 > `bun run build` compiles the library entrypoint (`src/index.ts`); the actual
 > HTTP server starts with `bun src/main.ts`.
 
+Only `DATABASE_URL` and `EVIDENCE_MASTER_KEY` are required.
+
+#### Local projects
+
+The code to audit comes from a host directory, mounted read-only, set by
+`HIVE_PROJECTS_DIR` (default `/projects`). Each direct subdirectory is one
+project (hidden entries and symbolic links are skipped). Logged-in users list
+them with `GET /api/v1/projects`; if the directory does not exist the list is
+empty with `"warning": "projects_dir_missing"`. Project content is untrusted
+data: it is read and copied to the job's own directory (no symbolic links, no
+`.git`, size/file-count limits), never executed and never written to.
+
+GitHub and the runtime gRPC API are optional and off by default:
+
+- `HIVE_GITHUB_ENABLED=true` turns on the GitHub integration and then requires
+  `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_ID` and `GITHUB_APP_PRIVATE_KEY`. When
+  off, `POST /webhooks/github` answers `404`.
+- `HIVE_RUNTIME_GRPC_ENABLED=true` starts the runtime API (gRPC over mTLS,
+  `RUNTIME_PORT`, default `50051`) and its heartbeat sweeper, and then requires
+  `RUNTIME_TLS_CERT`, `RUNTIME_TLS_KEY` and `RUNTIME_TLS_CA`.
+
 ### Run the console
 
 ```bash
