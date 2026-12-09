@@ -1,6 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
+import { RouterProvider } from "react-router";
+import { loginPath, setUnauthorizedHandler } from "./api/client";
+import { en } from "./i18n/en";
+import { createRouter } from "./router";
 import "./vendor/hive-ui/bundle.css";
 import "./vendor/hive-ui/types";
 
@@ -23,9 +26,15 @@ async function bootstrap() {
 
   const container = document.getElementById("root");
   if (!container) throw new Error("#root not found");
+  // O roteador só é criado depois do bundle: os loaders/telas usam window.HiveUI.
+  const router = createRouter();
+  // 401 em chamada da API: navegação do próprio roteador (sem recarregar).
+  setUnauthorizedHandler((next) => {
+    void router.navigate(loginPath(next), { replace: true });
+  });
   ReactDOM.createRoot(container).render(
     <React.StrictMode>
-      <App />
+      <RouterProvider router={router} />
     </React.StrictMode>,
   );
 }
@@ -34,6 +43,5 @@ bootstrap().catch((err) => {
   // eslint-disable-next-line no-console
   console.error(err);
   const container = document.getElementById("root");
-  if (container)
-    container.textContent = "Failed to load the HIVE design system.";
+  if (container) container.textContent = en.app.loadFailed;
 });

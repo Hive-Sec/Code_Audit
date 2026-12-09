@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { Link } from "react-router";
+import { en } from "../i18n/en";
 import { sampleCompletedJob } from "../mock/job-sample";
 import {
   type HistoricalJobStatus,
   canOpenHistoricalJob,
 } from "../utils/job-history";
-import FindingsScreen from "./FindingsScreen";
-import JobExecutionScreen from "./JobExecutionScreen";
-import ReportScreen from "./ReportScreen";
 
 const HISTORY = [
   {
@@ -33,12 +31,7 @@ const HISTORY = [
 ] as const;
 
 export default function JobHistoryScreen() {
-  const { Alert, Badge, Button, Card } = window.HiveUI;
-  const [selectedJob, setSelectedJob] = useState<string | null>(null);
-  const [tab, setTab] = useState<"execution" | "findings" | "report">(
-    "execution",
-  );
-  const selected = HISTORY.find((job) => job.id === selectedJob);
+  const { Alert, Badge, Card } = window.HiveUI;
 
   return (
     <div
@@ -83,15 +76,9 @@ export default function JobHistoryScreen() {
                   <td>{job.credits}</td>
                   <td>
                     {canOpenHistoricalJob(job.status as HistoricalJobStatus) ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          setSelectedJob(job.id);
-                          setTab("execution");
-                        }}
-                      >
-                        Reopen read-only
-                      </Button>
+                      <Link to={`/jobs/${encodeURIComponent(job.id)}`}>
+                        {en.jobHistory.open}
+                      </Link>
                     ) : (
                       <span>Not available</span>
                     )}
@@ -102,43 +89,6 @@ export default function JobHistoryScreen() {
           </table>
         </div>
       </Card>
-
-      {selected && (
-        <>
-          <Alert tone="success" title={`Read-only job ${selected.id}`}>
-            No action on this page changes or restarts the completed job.
-          </Alert>
-          <div
-            style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}
-          >
-            <Button
-              variant={tab === "execution" ? "primary" : "secondary"}
-              onClick={() => setTab("execution")}
-            >
-              Stages
-            </Button>
-            <Button
-              variant={tab === "findings" ? "primary" : "secondary"}
-              onClick={() => setTab("findings")}
-            >
-              Findings
-            </Button>
-            <Button
-              variant={tab === "report" ? "primary" : "secondary"}
-              onClick={() => setTab("report")}
-            >
-              Report
-            </Button>
-          </div>
-          {tab === "execution" ? (
-            <JobExecutionScreen data={sampleCompletedJob} />
-          ) : tab === "findings" ? (
-            <FindingsScreen />
-          ) : (
-            <ReportScreen />
-          )}
-        </>
-      )}
     </div>
   );
 }

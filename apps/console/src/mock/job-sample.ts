@@ -12,75 +12,75 @@ export const sampleRunningJob: JobExecutionData = {
   },
   stages: [
     {
-      label: "Escopo",
+      label: "Scope",
       status: "done",
       items: [
         {
           kind: "scan",
-          title: "Clonagem rasa do repositório",
+          title: "Shallow clone of the repository",
           detail:
             "git clone --depth 1 https://github.com/hive-sec/code-audit (commit 22b8926)",
           time: "20:58:33",
         },
         {
           kind: "read",
-          title: "Verificação de admissão e escopo",
-          detail: "214 arquivos avaliados; submodulos e hooks bloqueados",
+          title: "Admission and scope check",
+          detail: "214 files evaluated; submodules and hooks blocked",
           time: "20:58:35",
         },
       ],
     },
     {
-      label: "Varredura",
+      label: "Scan",
       status: "done",
       items: [
         {
           kind: "scan",
-          title: "Gitleaks 8.30.1 (regras padrão)",
-          detail: "Varredura determinística de segredos concluída",
+          title: "Gitleaks 8.30.1 (default rules)",
+          detail: "Deterministic secret scan completed",
           time: "20:58:38",
         },
         {
           kind: "scan",
-          title: "Trivy e OSV-Scanner (bases offline)",
+          title: "Trivy and OSV-Scanner (offline databases)",
           detail:
-            "Análise de dependências em bun.lock e vulnerabilidades conhecidas",
+            "Dependency analysis of bun.lock against known vulnerabilities",
           time: "20:58:45",
         },
       ],
     },
     {
-      label: "Análise",
+      label: "Analysis",
       status: "active",
       items: [
         {
           kind: "analysis",
-          title: "Inicialização do motor Pi no sandbox",
-          detail: "Sandbox isolado sem rede externa e sem shell (bash)",
+          title: "Pi engine started in the sandbox",
+          detail: "Isolated sandbox without external network or shell (bash)",
           time: "20:58:50",
         },
         {
           kind: "read",
-          title: "Inspeção do fluxo de credenciais",
+          title: "Credential flow inspection",
           detail:
-            "Leitura de src/scanners/gitleaks.ts e verificação de sanitização",
+            "Reading src/scanners/gitleaks.ts and checking output sanitization",
           time: "20:59:02",
         },
         {
           kind: "analysis",
-          title: "Triagem contextual com LLM via proxy",
-          detail: "Conectado ao proxy de inferência 127.0.0.1:8080 (DeepSeek)",
+          title: "Contextual triage with the LLM through the proxy",
+          detail: "Connected to the inference proxy 127.0.0.1:8080 (DeepSeek)",
           time: "20:59:15",
         },
       ],
     },
     {
-      label: "Correção",
+      label: "Fix",
       status: "pending",
       items: [],
     },
     {
-      label: "Relatório",
+      label: "Report",
       status: "pending",
       items: [],
     },

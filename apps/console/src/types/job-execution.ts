@@ -8,26 +8,25 @@ import type {
 export type StepStatus = "done" | "active" | "pending" | "gate";
 
 /**
- * Mapeamento dos 4 status do HiveUI para os termos textuais em português
- * exigidos pelo critério de aceite do KAN-66:
- * (concluído, em execução, aguardando, aguardando aprovação).
+ * Mapeamento dos 4 status do HiveUI para o estado em palavra (KAN-66). Em
+ * inglês desde o KAN-16, alinhado ao STATE_LABEL do bundle HiveUI.
  */
-export const STEP_STATUS_LABEL_PT: Record<StepStatus, string> = {
-  done: "Concluído",
-  active: "Em execução",
-  pending: "Aguardando",
-  gate: "Aguardando aprovação",
+export const STEP_STATUS_LABEL: Record<StepStatus, string> = {
+  done: "Done",
+  active: "Running",
+  pending: "Waiting",
+  gate: "Waiting for approval",
 };
 
 /**
- * Os 5 nomes canônicos de etapas definidos no KAN-66.
+ * Os 5 nomes canônicos de etapas definidos no KAN-66 (em inglês desde o KAN-16).
  */
 export const CANONICAL_STEP_LABELS = [
-  "Escopo",
-  "Varredura",
-  "Análise",
-  "Correção",
-  "Relatório",
+  "Scope",
+  "Scan",
+  "Analysis",
+  "Fix",
+  "Report",
 ] as const;
 
 export type CanonicalStepLabel = (typeof CANONICAL_STEP_LABELS)[number];

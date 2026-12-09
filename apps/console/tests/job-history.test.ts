@@ -20,11 +20,11 @@ describe("KAN-81: read-only job history", () => {
     expect(sampleCompletedJob.job.repository).toBe("hive-sec/code-audit");
     expect(sampleCompletedJob.job.commitSha).toBe("31c3ca2");
     expect(sampleCompletedJob.stages.map((stage) => stage.label)).toEqual([
-      "Escopo",
-      "Varredura",
-      "Análise",
-      "Correção",
-      "Relatório",
+      "Scope",
+      "Scan",
+      "Analysis",
+      "Fix",
+      "Report",
     ]);
   });
 });

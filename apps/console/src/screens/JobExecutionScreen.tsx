@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { en } from "../i18n/en";
 import { sampleRunningJob } from "../mock/job-sample";
 import type {
   ActivityItem,
@@ -25,8 +26,8 @@ export default function JobExecutionScreen({
 }: JobExecutionScreenProps) {
   // Leitura de window.HiveUI obrigatoriamente dentro do componente,
   // pois bundle.js é carregado dinamicamente via script clássico.
-  const { Card, Badge, JobSteps, ActivityTimeline, RunLog, Alert } =
-    window.HiveUI;
+  const { Card, Badge, JobSteps, ActivityTimeline, RunLog } = window.HiveUI;
+  const t = en.jobExecution;
 
   // Sanitização estrita contra vazamento de segredos (RS-01)
   const sanitizedStages = useMemo(() => {
@@ -51,7 +52,7 @@ export default function JobExecutionScreen({
     );
   }, [data.logs]);
 
-  // Passos para o JobSteps (5 etapas canônicas: Escopo, Varredura, Análise, Correção, Relatório)
+  // Passos para o JobSteps (5 etapas canônicas: Scope, Scan, Analysis, Fix, Report)
   const jobStepsData: JobStep[] = useMemo(() => {
     return sanitizedStages.map((s) => ({
       label: s.label,
@@ -78,11 +79,13 @@ export default function JobExecutionScreen({
     >
       {/* Cabeçalho do Job */}
       <Card
-        title={`Job ${data.job.id}`}
+        title={t.jobTitle(data.job.id)}
         actions={
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            {data.job.isLive && <Badge tone="low">Transmissão ao vivo</Badge>}
-            <Badge tone="neutral">Modo: {data.job.mode}</Badge>
+            {data.job.isLive && <Badge tone="low">{t.live}</Badge>}
+            <Badge tone="neutral">
+              {t.mode} {data.job.mode}
+            </Badge>
           </div>
         }
       >
@@ -96,20 +99,20 @@ export default function JobExecutionScreen({
           }}
         >
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>Repositório:</span>{" "}
+            <span style={{ color: "var(--ink-muted)" }}>{t.repository}</span>{" "}
             <strong>{data.job.repository}</strong>
           </div>
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>Branch:</span>{" "}
+            <span style={{ color: "var(--ink-muted)" }}>{t.branch}</span>{" "}
             <code>{data.job.branch}</code>
           </div>
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>Commit:</span>{" "}
+            <span style={{ color: "var(--ink-muted)" }}>{t.commit}</span>{" "}
             <code>{data.job.commitSha}</code>
           </div>
           {data.job.startedAt && (
             <div>
-              <span style={{ color: "var(--ink-muted)" }}>Início:</span>{" "}
+              <span style={{ color: "var(--ink-muted)" }}>{t.started}</span>{" "}
               <span>{data.job.startedAt}</span>
             </div>
           )}
@@ -117,14 +120,14 @@ export default function JobExecutionScreen({
       </Card>
 
       {/* 1. Etapas do Job (JobSteps) */}
-      <Card title="Etapas do Job">
+      <Card title={t.stagesTitle}>
         <div style={{ padding: "var(--space-2) 0" }}>
-          <JobSteps label="Etapas de auditoria" steps={jobStepsData} />
+          <JobSteps label={t.stagesLabel} steps={jobStepsData} />
         </div>
       </Card>
 
       {/* 2. Linha do Tempo de Atividades por Etapa (ActivityTimeline) */}
-      <Card title="Ações da Execução">
+      <Card title={t.actionsTitle}>
         <p
           style={{
             color: "var(--ink-muted)",
@@ -132,19 +135,15 @@ export default function JobExecutionScreen({
             marginBottom: "var(--space-4)",
           }}
         >
-          A etapa ativa e a etapa em gate abrem por padrão; as etapas concluídas
-          permanecem recolhidas.
+          {t.actionsHint}
         </p>
-        <ActivityTimeline
-          label="Linha do tempo de atividades"
-          steps={timelineStepsData}
-        />
+        <ActivityTimeline label={t.timelineLabel} steps={timelineStepsData} />
       </Card>
 
       {/* 3. Log do Runner (RunLog) */}
-      <Card title="Terminal do Runner">
+      <Card title={t.runnerTitle}>
         <RunLog
-          title="Console de Execução (VPS B)"
+          title={t.runLogTitle}
           live={data.job.isLive}
           lines={sanitizedLogs}
         />

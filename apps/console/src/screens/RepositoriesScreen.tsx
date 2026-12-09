@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+import { en } from "../i18n/en";
 import type { RepositoryState } from "../types/repositories";
 import {
   REPOSITORY_ERROR,
@@ -60,6 +62,13 @@ export default function RepositoriesScreen() {
                 }
               >
                 <p>Last scan: {repository.lastScan ?? "Never scanned"}</p>
+                {repository.state === "connected" && (
+                  <Link
+                    to={`/repos/${encodeURIComponent(repository.id)}/review`}
+                  >
+                    {en.repositories.configureReview}
+                  </Link>
+                )}
                 {error && (
                   <Alert
                     tone={
