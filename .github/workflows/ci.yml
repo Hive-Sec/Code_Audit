@@ -69,24 +69,6 @@ jobs:
           path: sbom/
           if-no-files-found: ignore
 
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "1.16.6"
-          terraform_wrapper: false
-
-      - name: Infra - terraform fmt and validate
-        working-directory: infra/terraform
-        run: |
-          terraform fmt -check -recursive
-          terraform init -backend=false -input=false
-          terraform validate
-
-      - name: Infra - nftables syntax
-        run: |
-          sudo apt-get install -y nftables
-          sudo nft -c -f infra/host/nftables-vps-a.conf
-          sudo nft -c -f infra/host/nftables-vps-b.conf
-
       - name: Lint
         run: bun run lint
 

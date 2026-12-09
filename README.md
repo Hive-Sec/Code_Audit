@@ -118,9 +118,8 @@ flowchart LR
 │   ├── decisoes/      # Architecture Decision Records (D-07, D-19–D-24)
 │   ├── requisitos/    # Technical specification and requirements
 │   └── uml/           # PlantUML diagrams (component, deployment, sequence…)
-├── infra/
-│   ├── host/          # nftables + hardening units
-│   └── terraform/     # Hetzner VPS provisioning
+├── examples/
+│   └── vps-hetzner/   # Unmaintained reference: former 2-VPS deploy (Terraform + nftables), replaced by D-26
 ├── leia aqui/         # PRD and ERD (physical data model)
 ├── proto/runtime/v1/  # gRPC contract between API and runner
 ├── scan/              # Secret-masking helper (gitleaks check)

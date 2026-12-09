@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const read = (p: string) => readFileSync(p, "utf8");
+// Exemplo sem manutenção: fora do `bun test tests` padrão. Rodar com
+// `bun test examples/vps-hetzner/tests`. Caminhos relativos a examples/vps-hetzner/.
+const root = join(import.meta.dir, "..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
 
 interface Rule {
   description: string;
@@ -15,14 +19,14 @@ interface Rules {
   vps_b: { inbound: Rule[]; outbound: Rule[] };
 }
 
-const rules = JSON.parse(read("infra/network-rules.json")) as Rules;
-const nftB = read("infra/host/nftables-vps-b.conf");
-const nftA = read("infra/host/nftables-vps-a.conf");
-const tf = read("infra/terraform/main.tf");
-const vars = read("infra/terraform/variables.tf");
-const cloudB = read("infra/terraform/cloud-init/vps-b.yaml.tftpl");
-const cloudA = read("infra/terraform/cloud-init/vps-a.yaml.tftpl");
-const sshd = read("infra/host/sshd-hardening.conf");
+const rules = JSON.parse(read("network-rules.json")) as Rules;
+const nftB = read("host/nftables-vps-b.conf");
+const nftA = read("host/nftables-vps-a.conf");
+const tf = read("terraform/main.tf");
+const vars = read("terraform/variables.tf");
+const cloudB = read("terraform/cloud-init/vps-b.yaml.tftpl");
+const cloudA = read("terraform/cloud-init/vps-a.yaml.tftpl");
+const sshd = read("host/sshd-hardening.conf");
 
 describe("section 3.3: network rules of the two VPS", () => {
   test("VPS B: no inbound port from the internet; only SSH coming from VPS A", () => {
@@ -191,8 +195,8 @@ describe("admin access and disposal", () => {
   });
 
   test("the cloud token is not in the repository", () => {
-    expect(read("infra/terraform/versions.tf")).toContain("HCLOUD_TOKEN");
-    expect(read(".gitignore")).toContain("*.tfstate");
-    expect(read(".gitignore")).toContain("*.tfvars");
+    expect(read("terraform/versions.tf")).toContain("HCLOUD_TOKEN");
+    expect(read("../../.gitignore")).toContain("*.tfstate");
+    expect(read("../../.gitignore")).toContain("*.tfvars");
   });
 });

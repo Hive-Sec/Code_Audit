@@ -1,3 +1,5 @@
+> **Sem manutenção.** Ver `examples/vps-hetzner/README.md`.
+
 # Infraestrutura (KAN-25)
 
 Duas VPS na Hetzner Cloud (Nuremberg), provisionadas por Terraform. Decisão em `docs/decisoes/D-07-hospedagem.md`.
@@ -5,7 +7,7 @@ Duas VPS na Hetzner Cloud (Nuremberg), provisionadas por Terraform. Decisão em 
 ## Estrutura
 
 ```
-infra/
+examples/vps-hetzner/
   network-rules.json         regras de firewall da nuvem (seção 3.3), fonte única
   host/                      arquivos que vão para dentro das máquinas
     nftables-vps-a.conf
@@ -19,7 +21,7 @@ infra/
 
 ```sh
 export HCLOUD_TOKEN=...                 # token do projeto Hetzner; nunca vai para o repositório
-cd infra/terraform
+cd examples/vps-hetzner/terraform
 cat > hive.auto.tfvars <<'EOF'          # *.tfvars está no .gitignore
 admin_ssh_public_keys = ["ssh-ed25519 AAAA..."]
 admin_cidrs           = ["203.0.113.10/32"]
@@ -52,6 +54,6 @@ A máquina nova nasce da imagem com o `cloud-init`. O IP muda, e o firewall e as
 
 ## Verificação
 
-- CI: `terraform fmt -check`, `terraform validate` e `nft -c` (sintaxe do nftables) rodam a cada PR; `tests/infra` confere as regras contra a seção 3.3.
+- CI: removido (KAN-110). Localmente: `terraform fmt -check`, `terraform validate` e `nft -c` (sintaxe do nftables); `bun test examples/vps-hetzner/tests` confere as regras contra a seção 3.3.
 - Ensaio de reconstrução (RNF-25): ainda não feito, exige conta e token Hetzner.
 - A VPS A não deve ser recriada: tem `delete_protection`, `rebuild_protection` e ignora mudanças de `user_data`. Mudanças de configuração nela são aplicadas sobre a máquina.
