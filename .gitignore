@@ -8,3 +8,6 @@ sbom/
 poc/d19/generated/
 poc/d19/node_modules/
 .tmp-kan56-*/
+# Self-hosting (KAN-113): segredos locais e projetos auditados
+.env
+projects/

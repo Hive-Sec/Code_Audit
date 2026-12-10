@@ -152,6 +152,18 @@ bun run test    # bun test tests
 bun run build   # bun build ./src/index.ts --outdir ./dist
 ```
 
+### Run with Docker
+
+One container (API + worker + console) plus PostgreSQL, linux/amd64 only:
+
+```bash
+cp .env.example .env     # fill in POSTGRES_PASSWORD and EVIDENCE_MASTER_KEY
+docker compose --profile tools run --rm update-db
+docker compose up -d     # http://127.0.0.1:3000
+```
+
+Full guide, backup and isolation limits: [docs/self-hosting.md](docs/self-hosting.md).
+
 ### Run the API
 
 ```bash

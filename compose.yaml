@@ -1,0 +1,78 @@
+# HIVE Code Audit — self-hosted (D-26, KAN-113). Guide: docs/self-hosting.md
+#
+#   cp .env.example .env    # then fill in the secrets
+#   docker compose --profile tools run --rm update-db
+#   docker compose up -d
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hive
+      POSTGRES_DB: hive
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d hive"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # No published port: only the hive service reaches the database.
+
+  hive:
+    build: .
+    image: hive-code-audit:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    # Local only by default. To expose it, put a TLS reverse proxy (Caddy,
+    # nginx, Traefik) in front of 127.0.0.1:3000 and set HIVE_COOKIE_SECURE=true
+    # in .env. Do not publish 0.0.0.0:3000 without TLS.
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ${HIVE_PROJECTS_HOST_DIR:-./projects}:/projects:ro
+      - hive-cache:/var/lib/hive/cache
+      - hive-work:/var/lib/hive/work
+    # Hardening (D-26). No docker.sock, no privileged mode.
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    pids_limit: 512
+    mem_limit: ${HIVE_MEMORY_LIMIT:-4g}
+
+  # One-shot: downloads/updates the offline Trivy and OSV databases into the
+  # hive-cache volume. The only time the container downloads databases.
+  #   docker compose --profile tools run --rm update-db
+  update-db:
+    build: .
+    image: hive-code-audit:local
+    profiles: ["tools"]
+    command: ["update-db"]
+    # Projects are mounted read-only only so osv-scanner knows which
+    # ecosystems to download; no secrets are passed to this service.
+    volumes:
+      - ${HIVE_PROJECTS_HOST_DIR:-./projects}:/projects:ro
+      - hive-cache:/var/lib/hive/cache
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    pids_limit: 512
+
+volumes:
+  pgdata:
+  hive-cache:
+  hive-work:
