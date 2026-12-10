@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.git
+.github
+.claude
+dist
+apps/console/dist
+.env*
+projects/
+examples/
+docs/
+poc/
+scan/
+sbom/
+tests/
+apps/console/tests/
+leia aqui/
