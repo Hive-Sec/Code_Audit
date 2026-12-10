@@ -15,7 +15,7 @@ export function showsDefaultPasswordBanner(
 }
 
 const NAV_ITEMS = [
-  { to: "/repos", label: en.nav.repositories },
+  { to: "/projects", label: en.nav.projects },
   { to: "/jobs", label: en.nav.jobs },
 ] as const;
 
@@ -74,7 +74,7 @@ export default function App() {
         >
           <h1 className="hv-text-h1" style={{ margin: 0 }}>
             <Link
-              to="/repos"
+              to="/projects"
               style={{ color: "inherit", textDecoration: "none" }}
             >
               {en.app.productName}

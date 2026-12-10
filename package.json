@@ -14,6 +14,7 @@
     "check:gitleaks": "bun scripts/check-gitleaks.ts",
     "migrate": "bun scripts/migrate.ts",
     "admin:reset-password": "bun scripts/admin-reset-password.ts",
+    "dev:seed": "bun scripts/dev-seed.ts",
     "build": "bun build ./src/index.ts --outdir ./dist --target bun"
   },
   "devDependencies": {

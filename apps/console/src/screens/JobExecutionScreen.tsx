@@ -1,73 +1,89 @@
-import { useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router";
+import { ApiError } from "../api/client";
+import { getJob } from "../api/jobs";
+import type { JobDetail } from "../api/types";
 import { en } from "../i18n/en";
-import { sampleRunningJob } from "../mock/job-sample";
-import type {
-  ActivityItem,
-  ActivityStep,
-  JobExecutionData,
-  JobStep,
-  RunLogLine,
-} from "../types/job-execution";
-import { sanitizeText } from "../utils/masking";
+import { formatDate } from "../utils/job-history";
+import { jobStatusLabel, jobStatusTone, jobSteps } from "../utils/job-status";
+import { shortCommit } from "../utils/projects";
 
-export interface JobExecutionScreenProps {
-  data?: JobExecutionData;
-}
+type Load =
+  | { kind: "loading" }
+  | { kind: "error"; notFound: boolean }
+  | { kind: "ready"; job: JobDetail };
 
 /**
- * KAN-66: Tela do operador para acompanhamento em tempo real das etapas do job,
- * ações agrupadas por etapa e log do runner.
- *
- * Consome os componentes do Design System HIVE (JobSteps, ActivityTimeline, RunLog).
- * Garante a regra RS-01: segredos nunca chegam em texto plano à tela.
+ * /jobs/:id mínimo (KAN-16 fase C): lê GET /api/v1/jobs/:id e mostra estado,
+ * etapas, eventos gravados e o código de falha. Sem SSE, cancelar ou retomar
+ * (fase D): o botão "Refresh" relê o job.
  */
-export default function JobExecutionScreen({
-  data = sampleRunningJob,
-}: JobExecutionScreenProps) {
-  // Leitura de window.HiveUI obrigatoriamente dentro do componente,
-  // pois bundle.js é carregado dinamicamente via script clássico.
-  const { Card, Badge, JobSteps, ActivityTimeline, RunLog } = window.HiveUI;
+export default function JobExecutionScreen() {
+  // Leitura de window.HiveUI dentro do componente: o bundle.js carrega depois.
+  const { Alert, Badge, Button, Card, JobSteps } = window.HiveUI;
   const t = en.jobExecution;
+  const { id = "" } = useParams();
+  const [load, setLoad] = useState<Load>({ kind: "loading" });
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Sanitização estrita contra vazamento de segredos (RS-01)
-  const sanitizedStages = useMemo(() => {
-    return data.stages.map((stage) => ({
-      ...stage,
-      items: (stage.items || []).map(
-        (it): ActivityItem => ({
-          ...it,
-          title: sanitizeText(it.title),
-          detail: it.detail ? sanitizeText(it.detail) : undefined,
-        }),
-      ),
-    }));
-  }, [data.stages]);
+  const fetchJob = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setLoad({ kind: "ready", job: await getJob(id) });
+    } catch (e) {
+      setLoad({
+        kind: "error",
+        notFound: e instanceof ApiError && e.status === 404,
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  }, [id]);
 
-  const sanitizedLogs = useMemo(() => {
-    return data.logs.map(
-      (line): RunLogLine => ({
-        ...line,
-        text: sanitizeText(line.text),
-      }),
+  useEffect(() => {
+    setLoad({ kind: "loading" });
+    void fetchJob();
+  }, [fetchJob]);
+
+  const job = load.kind === "ready" ? load.job : null;
+  const steps = useMemo(() => (job ? jobSteps(job) : []), [job]);
+
+  const refreshButton = (
+    <Button
+      variant="secondary"
+      onClick={() => void fetchJob()}
+      disabled={refreshing}
+      loading={refreshing}
+    >
+      {en.common.refresh}
+    </Button>
+  );
+
+  if (load.kind === "loading") {
+    return <output>{en.common.loading}</output>;
+  }
+
+  if (load.kind === "error") {
+    return (
+      <Alert tone="danger" title={load.notFound ? t.notFound : t.loadFailed}>
+        {load.notFound ? (
+          ""
+        ) : (
+          <Button
+            variant="secondary"
+            onClick={() => void fetchJob()}
+            disabled={refreshing}
+          >
+            {en.common.tryAgain}
+          </Button>
+        )}
+      </Alert>
     );
-  }, [data.logs]);
+  }
 
-  // Passos para o JobSteps (5 etapas canônicas: Scope, Scan, Analysis, Fix, Report)
-  const jobStepsData: JobStep[] = useMemo(() => {
-    return sanitizedStages.map((s) => ({
-      label: s.label,
-      status: s.status,
-    }));
-  }, [sanitizedStages]);
-
-  // Etapas para o ActivityTimeline (com suas respectivas ações por etapa)
-  const timelineStepsData: ActivityStep[] = useMemo(() => {
-    return sanitizedStages.map((s) => ({
-      label: s.label,
-      status: s.status,
-      items: s.items,
-    }));
-  }, [sanitizedStages]);
+  const current = load.job;
+  const commit = shortCommit(current.commitSha);
+  const stopped = current.status === "canceled" || current.status === "expired";
 
   return (
     <div
@@ -77,76 +93,109 @@ export default function JobExecutionScreen({
         gap: "var(--space-6)",
       }}
     >
-      {/* Cabeçalho do Job */}
       <Card
-        title={t.jobTitle(data.job.id)}
+        title={t.jobTitle(current.id)}
         actions={
-          <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            {data.job.isLive && <Badge tone="low">{t.live}</Badge>}
-            <Badge tone="neutral">
-              {t.mode} {data.job.mode}
+          <div
+            style={{
+              display: "flex",
+              gap: "var(--space-2)",
+              alignItems: "center",
+            }}
+          >
+            <Badge tone={jobStatusTone(current.status)}>
+              {jobStatusLabel(current.status)}
             </Badge>
+            {refreshButton}
           </div>
         }
       >
-        <div
+        <dl
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "var(--space-4)",
+            gap: "var(--space-3)",
             marginTop: "var(--space-3)",
-            fontSize: "0.875rem",
           }}
         >
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>{t.repository}</span>{" "}
-            <strong>{data.job.repository}</strong>
+            <dt>{t.project}</dt>
+            <dd>
+              <strong>{current.project}</strong>
+            </dd>
           </div>
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>{t.branch}</span>{" "}
-            <code>{data.job.branch}</code>
+            <dt>{t.mode}</dt>
+            <dd>{current.mode}</dd>
           </div>
           <div>
-            <span style={{ color: "var(--ink-muted)" }}>{t.commit}</span>{" "}
-            <code>{data.job.commitSha}</code>
+            <dt>{t.commit}</dt>
+            <dd>{commit ? <code>{commit}</code> : t.commitPending}</dd>
           </div>
-          {data.job.startedAt && (
-            <div>
-              <span style={{ color: "var(--ink-muted)" }}>{t.started}</span>{" "}
-              <span>{data.job.startedAt}</span>
-            </div>
-          )}
-        </div>
+          <div>
+            <dt>{t.band}</dt>
+            <dd>{current.band}</dd>
+          </div>
+          <div>
+            <dt>{t.created}</dt>
+            <dd>{formatDate(current.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>{t.finished}</dt>
+            <dd>{formatDate(current.finishedAt)}</dd>
+          </div>
+          <div>
+            <dt>{t.attempt}</dt>
+            <dd>
+              {current.attempt} / {current.maxAttempts}
+            </dd>
+          </div>
+          <div>
+            <dt>{t.findings}</dt>
+            <dd>{current.findingsCount}</dd>
+          </div>
+        </dl>
+        <p style={{ color: "var(--ink-muted)", fontSize: "0.875rem" }}>
+          {t.refreshHint}
+        </p>
       </Card>
 
-      {/* 1. Etapas do Job (JobSteps) */}
+      {current.status === "failed" && (
+        <Alert tone="danger" title={t.failedTitle}>
+          {current.failureCode ? t.failureCode(current.failureCode) : ""}
+        </Alert>
+      )}
+
+      {stopped && (
+        <Alert
+          tone="warning"
+          title={t.stoppedTitle(jobStatusLabel(current.status))}
+        >
+          {current.failureCode ? t.failureCode(current.failureCode) : ""}
+        </Alert>
+      )}
+
       <Card title={t.stagesTitle}>
         <div style={{ padding: "var(--space-2) 0" }}>
-          <JobSteps label={t.stagesLabel} steps={jobStepsData} />
+          <JobSteps label={t.stagesLabel} steps={steps} />
         </div>
       </Card>
 
-      {/* 2. Linha do Tempo de Atividades por Etapa (ActivityTimeline) */}
-      <Card title={t.actionsTitle}>
-        <p
-          style={{
-            color: "var(--ink-muted)",
-            fontSize: "0.875rem",
-            marginBottom: "var(--space-4)",
-          }}
-        >
-          {t.actionsHint}
-        </p>
-        <ActivityTimeline label={t.timelineLabel} steps={timelineStepsData} />
-      </Card>
-
-      {/* 3. Log do Runner (RunLog) */}
-      <Card title={t.runnerTitle}>
-        <RunLog
-          title={t.runLogTitle}
-          live={data.job.isLive}
-          lines={sanitizedLogs}
-        />
+      <Card title={t.eventsTitle}>
+        {current.stages.length === 0 ? (
+          <p>{t.noEvents}</p>
+        ) : (
+          <ol aria-label={t.eventsLabel} style={{ margin: 0 }}>
+            {current.stages.map((stage) => (
+              <li key={stage.seq}>
+                <code>{stage.code}</code>{" "}
+                <span style={{ color: "var(--ink-muted)" }}>
+                  {stage.type} · {formatDate(stage.at)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
       </Card>
     </div>
   );

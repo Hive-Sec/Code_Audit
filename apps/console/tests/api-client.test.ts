@@ -31,7 +31,7 @@ describe("KAN-16: HTTP client CSRF header", () => {
   beforeEach(() => {
     browser = installFakeBrowser({
       cookie: "theme=dark; hive_csrf=csrf-token-123; other=x",
-      path: "/repos",
+      path: "/projects",
     });
   });
 
@@ -147,7 +147,7 @@ describe("KAN-16: 401 redirects to /login?next=…", () => {
   });
 
   test("the session guard can opt out of the redirect", async () => {
-    browser = installFakeBrowser({ path: "/repos" });
+    browser = installFakeBrowser({ path: "/projects" });
     browser.respond(() =>
       jsonResponse(401, {
         error: { code: "unauthenticated", message: "authentication required" },
@@ -159,11 +159,11 @@ describe("KAN-16: 401 redirects to /login?next=…", () => {
 
   test("next only accepts same-app paths (no open redirect)", () => {
     expect(safeNext("/jobs/1")).toBe("/jobs/1");
-    expect(safeNext("https://evil.example")).toBe("/repos");
-    expect(safeNext("//evil.example")).toBe("/repos");
-    expect(safeNext("/\\evil.example")).toBe("/repos");
-    expect(safeNext("/login?next=/x")).toBe("/repos");
-    expect(safeNext(null)).toBe("/repos");
-    expect(loginPath("//evil.example")).toBe("/login?next=%2Frepos");
+    expect(safeNext("https://evil.example")).toBe("/projects");
+    expect(safeNext("//evil.example")).toBe("/projects");
+    expect(safeNext("/\\evil.example")).toBe("/projects");
+    expect(safeNext("/login?next=/x")).toBe("/projects");
+    expect(safeNext(null)).toBe("/projects");
+    expect(loginPath("//evil.example")).toBe("/login?next=%2Fprojects");
   });
 });

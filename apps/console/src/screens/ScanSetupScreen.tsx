@@ -1,70 +1,132 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import { listProjects } from "../api/projects";
+import type { JobDetail, Project } from "../api/types";
+import { en } from "../i18n/en";
+import { formatBytes, shortCommit } from "../utils/projects";
 import {
-  ESTIMATED_GATE_RESERVATION,
-  SAMPLE_INSUFFICIENT_BALANCE,
-  SAMPLE_SUFFICIENT_BALANCE,
-  evaluateGateReservation,
-} from "../utils/gate-cost";
-import { type GateState, advanceGate } from "../utils/scan-gates";
+  type ReviewError,
+  type ReviewStep,
+  SubmissionKey,
+  approveRun,
+  approveScope,
+  bandCeiling,
+  jobPath,
+  reloadReview,
+  reviewErrorMessage,
+  submitReview,
+} from "../utils/review-flow";
+import { type ScopeErrors, type ScopeForm, readJobScope } from "../utils/scope";
 
-const REPOSITORIES = [
-  {
-    id: "hive-sec/code-audit",
-    label: "hive-sec/code-audit",
-    band: "small",
-    branches: [
-      { name: "main", commit: "31c3ca2" },
-      { name: "release/1.x", commit: "1a2b3c4" },
-    ],
-  },
-  {
-    id: "hive-sec/sample-service",
-    label: "hive-sec/sample-service",
-    band: "small",
-    branches: [{ name: "main", commit: "7d8e9f0" }],
-  },
-] as const;
+// Review de um projeto local (KAN-16 fase C, spec §5): escopo → criar job em
+// draft → gate 1 (escopo) → gate 2 (execução) → /jobs/:id. Cada gate só
+// avança com o clique do usuário; não há crédito nem saldo nesta tela.
 
-const PATH_OPTIONS = ["src/", "apps/", "tests/"] as const;
-const EXCLUDED_PATHS = [".git/", "node_modules/", "dist/", "vendor/"];
+const textareaStyle = {
+  display: "block",
+  width: "100%",
+  minHeight: "6rem",
+  fontFamily: "var(--font-mono, monospace)",
+  marginTop: "var(--space-2)",
+} as const;
+
+function ScopeSummary({ job }: { job: JobDetail }) {
+  const t = en.review;
+  const scope = readJobScope(job.scope);
+  return (
+    <>
+      <dt>{t.preset}</dt>
+      <dd>{scope?.preset === "custom" ? t.presetCustom : t.wholeProject}</dd>
+      {scope?.preset === "custom" && (
+        <>
+          <dt>{t.included}</dt>
+          <dd>
+            {scope.include.length > 0 ? (
+              <code>{scope.include.join(", ")}</code>
+            ) : (
+              t.wholeProject
+            )}
+          </dd>
+          <dt>{t.excluded}</dt>
+          <dd>
+            {scope.exclude.length > 0 ? (
+              <code>{scope.exclude.join(", ")}</code>
+            ) : (
+              t.none
+            )}
+          </dd>
+        </>
+      )}
+    </>
+  );
+}
 
 export default function ScanSetupScreen() {
-  const { Alert, ApprovalGate, Button, Card, Input } = window.HiveUI;
-  const [gate, setGate] = useState<GateState>("configure");
-  const [repositoryId, setRepositoryId] = useState<string>(REPOSITORIES[0].id);
-  const [branch, setBranch] = useState<string>(
-    REPOSITORIES[0].branches[0].name,
-  );
-  const [includedPaths, setIncludedPaths] = useState<string[]>(["src/"]);
-  const [availableCredits, setAvailableCredits] = useState(
-    SAMPLE_SUFFICIENT_BALANCE,
-  );
-  const reservation = evaluateGateReservation(availableCredits);
+  const { Alert, ApprovalGate, Button, Card } = window.HiveUI;
+  const t = en.review;
+  const { name = "" } = useParams();
+  const navigate = useNavigate();
 
-  const repository =
-    REPOSITORIES.find((item) => item.id === repositoryId) ?? REPOSITORIES[0];
-  const selectedBranch =
-    repository.branches.find((item) => item.name === branch) ??
-    repository.branches[0];
+  const [form, setForm] = useState<ScopeForm>({
+    preset: "full",
+    include: "",
+    exclude: "",
+  });
+  const [scopeErrors, setScopeErrors] = useState<ScopeErrors>({});
+  const [step, setStep] = useState<ReviewStep>({ kind: "configure" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ReviewError | null>(null);
+  const [project, setProject] = useState<Project | null>(null);
+  // Uma chave por envio de formulário; o reenvio igual reaproveita a chave.
+  const keys = useRef(new SubmissionKey());
 
-  function changeRepository(value: string) {
-    const next = REPOSITORIES.find((item) => item.id === value);
-    if (!next) return;
-    setRepositoryId(next.id);
-    setBranch(next.branches[0].name);
+  // Tamanho e commit atual do projeto, para o resumo do gate 2. Falhar aqui
+  // não bloqueia o Review: o servidor valida o projeto na criação.
+  useEffect(() => {
+    let alive = true;
+    listProjects()
+      .then((data) => {
+        if (alive)
+          setProject(data.projects.find((p) => p.name === name) ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+
+  useEffect(() => {
+    if (step.kind === "done") navigate(jobPath(step.job.id));
+  }, [step, navigate]);
+
+  async function act(fn: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(reviewErrorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function togglePath(path: string) {
-    setIncludedPaths((current) =>
-      current.includes(path)
-        ? current.filter((item) => item !== path)
-        : [...current, path],
-    );
-  }
+  const onCreate = () =>
+    act(async () => {
+      const outcome = await submitReview(name, form, keys.current);
+      if (!outcome.ok) {
+        setScopeErrors(outcome.errors);
+        return;
+      }
+      setScopeErrors({});
+      setStep(outcome.step);
+    });
 
-  function transition(action: "review" | "approve" | "reject") {
-    setGate((current) => advanceGate(current, action));
-  }
+  const job = step.kind === "configure" ? null : step.job;
+  const ceiling = job ? bandCeiling(job.band) : null;
+  const commit =
+    shortCommit(job?.commitSha ?? null) ?? shortCommit(project?.head ?? null);
 
   return (
     <div
@@ -75,186 +137,182 @@ export default function ScanSetupScreen() {
         maxWidth: "960px",
       }}
     >
-      <Alert tone="warning" title="Interactive prototype">
-        This screen uses sample repositories and does not create or enqueue a
-        real job; the job API is not connected yet.
-      </Alert>
+      <div>
+        <Link to="/projects">{t.back}</Link>
+        <h2 className="hv-text-h2" style={{ marginBottom: 0 }}>
+          {t.title(name)}
+        </h2>
+        <p style={{ color: "var(--ink-muted)" }}>{t.intro}</p>
+      </div>
 
-      {gate === "configure" && (
-        <Card title="Configure a read-only review">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-              gap: "var(--space-4)",
+      {error && (
+        <Alert tone="danger" title={error.message}>
+          {error.conflict && job ? (
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() =>
+                void act(async () => setStep(await reloadReview(job.id)))
+              }
+            >
+              {t.reload}
+            </Button>
+          ) : (
+            ""
+          )}
+        </Alert>
+      )}
+
+      {step.kind === "configure" && (
+        <Card title={t.configureTitle}>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onCreate();
             }}
           >
-            <label>
-              Repository
-              <select
-                aria-label="Repository"
-                value={repository.id}
-                onChange={(event) =>
-                  changeRepository(event.currentTarget.value)
-                }
-              >
-                {REPOSITORIES.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Branch
-              <select
-                aria-label="Branch"
-                value={selectedBranch.name}
-                onChange={(event) => setBranch(event.currentTarget.value)}
-              >
-                {repository.branches.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+            <fieldset>
+              <legend>{t.presetLegend}</legend>
+              {(["full", "custom"] as const).map((preset) => (
+                <label
+                  key={preset}
+                  style={{ display: "block", margin: "var(--space-2) 0" }}
+                >
+                  <input
+                    type="radio"
+                    name="preset"
+                    value={preset}
+                    checked={form.preset === preset}
+                    onChange={() => setForm({ ...form, preset })}
+                  />{" "}
+                  {preset === "full" ? t.presetFull : t.presetCustom}
+                </label>
+              ))}
+            </fieldset>
 
-          <fieldset style={{ marginTop: "var(--space-4)" }}>
-            <legend>Included paths</legend>
-            {PATH_OPTIONS.map((path) => (
-              <label
-                key={path}
-                style={{ display: "block", margin: "var(--space-2) 0" }}
+            {form.preset === "custom" && (
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                  gap: "var(--space-4)",
+                  marginTop: "var(--space-4)",
+                }}
               >
-                <input
-                  type="checkbox"
-                  checked={includedPaths.includes(path)}
-                  onChange={() => togglePath(path)}
-                />{" "}
-                {path}
-              </label>
-            ))}
-          </fieldset>
-          <p>Excluded by policy: {EXCLUDED_PATHS.join(", ")}</p>
-          <Input
-            label="Resolved commit"
-            value={selectedBranch.commit}
-            readOnly
-            mono
-          />
-          <p>Mode: Review (read-only). No free-text scope is accepted.</p>
-          <Button
-            variant="primary"
-            disabled={includedPaths.length === 0}
-            onClick={() => transition("review")}
-          >
-            Review exact scope
-          </Button>
+                {(["include", "exclude"] as const).map((field) => (
+                  <label key={field}>
+                    {field === "include" ? t.includeLabel : t.excludeLabel}
+                    <textarea
+                      value={form[field]}
+                      onChange={(event) =>
+                        setForm({ ...form, [field]: event.currentTarget.value })
+                      }
+                      aria-invalid={scopeErrors[field] ? true : undefined}
+                      aria-describedby={`scope-${field}-hint`}
+                      spellCheck={false}
+                      style={textareaStyle}
+                    />
+                    <span
+                      id={`scope-${field}-hint`}
+                      style={{
+                        display: "block",
+                        color: scopeErrors[field]
+                          ? "var(--danger, inherit)"
+                          : "var(--ink-muted)",
+                      }}
+                    >
+                      {scopeErrors[field] ?? t.pathsHint}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {scopeErrors.form && (
+              <p role="alert" style={{ color: "var(--danger, inherit)" }}>
+                {scopeErrors.form}
+              </p>
+            )}
+
+            <p>{t.nothingQueued}</p>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={busy}
+              loading={busy}
+            >
+              {busy ? t.creating : t.create}
+            </Button>
+          </form>
         </Card>
       )}
 
-      {gate === "scope" && (
+      {step.kind === "scope" && (
         <ApprovalGate
-          gate="Gate 1 · Scope"
-          title="Confirm exactly what will be read"
-          approveLabel="Approve scope"
-          rejectLabel="Change selection"
-          onApprove={() => transition("approve")}
-          onReject={() => transition("reject")}
+          gate={t.gate1}
+          title={t.gate1Title}
+          approveLabel={busy ? t.working : t.confirmScope}
+          rejectLabel={t.changeScope}
+          onApprove={() =>
+            void act(async () => setStep(await approveScope(step.job)))
+          }
+          onReject={() => {
+            if (!busy) setStep({ kind: "configure" });
+          }}
         >
           <dl>
-            <dt>Repository</dt>
-            <dd>{repository.label}</dd>
-            <dt>Branch and commit</dt>
-            <dd>
-              {selectedBranch.name} · {selectedBranch.commit}
-            </dd>
-            <dt>Included paths</dt>
-            <dd>{includedPaths.join(", ")}</dd>
-            <dt>Excluded paths</dt>
-            <dd>{EXCLUDED_PATHS.join(", ")}</dd>
-            <dt>Actions</dt>
-            <dd>
-              Read the selected commit and run the applicable offline scanners.
-            </dd>
+            <dt>{t.project}</dt>
+            <dd>{step.job.project}</dd>
+            <ScopeSummary job={step.job} />
+            <dt>{t.actions}</dt>
+            <dd>{t.actionsValue}</dd>
           </dl>
-          <p>
-            Estimated maximum: {ESTIMATED_GATE_RESERVATION.toString()} credits
-            (the small-band cap). The actual charge is based on measured use.
-          </p>
-          <p>Nothing is queued until Gate 2 is explicitly approved.</p>
+          <p>{t.nothingQueued}</p>
         </ApprovalGate>
       )}
 
-      {gate === "run" && !reservation.allowed && (
-        <Card title="Execution approval blocked">
-          <Alert tone="warning" title="Insufficient credits">
-            {reservation.message}
-          </Alert>
-          <p>
-            Available balance: {availableCredits.toString()} credits. Required
-            reserve: {ESTIMATED_GATE_RESERVATION.toString()} credits.
-          </p>
-          <Button
-            variant="secondary"
-            onClick={() => setAvailableCredits(SAMPLE_SUFFICIENT_BALANCE)}
-          >
-            Restore sufficient demo balance
-          </Button>
-          <Button variant="ghost" onClick={() => transition("reject")}>
-            Change scope
-          </Button>
-        </Card>
-      )}
-
-      {gate === "run" && reservation.allowed && (
+      {step.kind === "run" && (
         <ApprovalGate
-          gate="Gate 2 · Execution"
-          title="Approve the read-only job and credit reservation"
-          approveLabel="Approve and queue job"
-          rejectLabel="Reject"
-          onApprove={() => transition("approve")}
-          onReject={() => transition("reject")}
+          gate={t.gate2}
+          title={t.gate2Title}
+          approveLabel={busy ? t.working : t.startReview}
+          rejectLabel={t.changeScope}
+          onApprove={() =>
+            void act(async () => setStep(await approveRun(step.job)))
+          }
+          onReject={() => {
+            if (!busy) setStep({ kind: "configure" });
+          }}
         >
           <dl>
-            <dt>Repository</dt>
-            <dd>{repository.label}</dd>
-            <dt>Commit</dt>
-            <dd>{selectedBranch.commit}</dd>
-            <dt>Mode and actions</dt>
+            <dt>{t.project}</dt>
+            <dd>{step.job.project}</dd>
+            <dt>{t.commit}</dt>
+            <dd>{commit ? <code>{commit}</code> : t.commitPending}</dd>
+            <dt>{t.band}</dt>
             <dd>
-              Read-only review: clone, scan and analyze; no file changes or pull
-              request.
+              {step.job.band}
+              {project ? ` (${formatBytes(project.sizeBytes)})` : ""}
             </dd>
-            <dt>Reserved credits</dt>
+            <dt>{t.ceiling}</dt>
             <dd>
-              {ESTIMATED_GATE_RESERVATION.toString()} credits (sample{" "}
-              {repository.band}-band cap)
+              {ceiling
+                ? t.ceilingValue(
+                    ceiling.maxTokens.toLocaleString("en-US"),
+                    String(ceiling.maxTurns),
+                  )
+                : t.ceilingUnknown}
             </dd>
-            <dt>Estimated maximum and job cost ceiling</dt>
-            <dd>{ESTIMATED_GATE_RESERVATION.toString()} credits</dd>
-            <dt>Available balance</dt>
-            <dd>{availableCredits.toString()} credits</dd>
+            <ScopeSummary job={step.job} />
+            <dt>{t.actions}</dt>
+            <dd>{t.actionsValue}</dd>
           </dl>
-          <p>
-            Approval is a deliberate button click; this gate never advances on a
-            timer.
-          </p>
-          <Button
-            variant="ghost"
-            onClick={() => setAvailableCredits(SAMPLE_INSUFFICIENT_BALANCE)}
-          >
-            Show insufficient-balance example
-          </Button>
         </ApprovalGate>
       )}
 
-      {gate === "demo-complete" && (
-        <Alert tone="success" title="Gate 2 approved in this prototype">
-          No job was created or queued because the backend endpoint is not
-          connected.
+      {step.kind === "done" && (
+        <Alert tone="success" title={t.queuedNotice}>
+          <Link to={jobPath(step.job.id)}>{t.openJob}</Link>
         </Alert>
       )}
     </div>

@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { sampleRunningJob } from "../src/mock/job-sample";
 import {
   CANONICAL_STEP_LABELS,
   STEP_STATUS_LABEL,
   type StepStatus,
 } from "../src/types/job-execution";
 import { looksSecret, maskSecret, sanitizeText } from "../src/utils/masking";
+import { sampleRunningJob } from "./fixtures/job-sample";
 
 // Segredos SINTÉTICOS montados por concatenação para que o código-fonte não
 // contenha o token inteiro no formato real (evita alerta de secret scanning no

@@ -1,4 +1,6 @@
-import type { JobExecutionData } from "../types/job-execution";
+// Fixture de teste (antes src/mock/job-sample.ts): a tela /jobs/:id lê a API
+// desde a fase C; estes dados só exercitam os componentes do design system.
+import type { JobExecutionData } from "../../src/types/job-execution";
 
 export const sampleRunningJob: JobExecutionData = {
   job: {
