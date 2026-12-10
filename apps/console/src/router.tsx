@@ -2,13 +2,11 @@ import {
   type RouteObject,
   createBrowserRouter,
   redirect,
-  useParams,
   useRouteError,
 } from "react-router";
 import App from "./App";
 import { SESSION_ROUTE_ID, requireSession } from "./auth/session";
 import { en } from "./i18n/en";
-import { sampleCompletedJob, sampleRunningJob } from "./mock/job-sample";
 import ChangePasswordScreen from "./screens/ChangePasswordScreen";
 import FindingsScreen from "./screens/FindingsScreen";
 import JobExecutionScreen from "./screens/JobExecutionScreen";
@@ -16,24 +14,18 @@ import JobHistoryScreen from "./screens/JobHistoryScreen";
 import JobLayout from "./screens/JobLayout";
 import LoginScreen from "./screens/LoginScreen";
 import NotFoundScreen from "./screens/NotFoundScreen";
+import ProjectsScreen from "./screens/ProjectsScreen";
 import ReportScreen from "./screens/ReportScreen";
-import RepositoriesScreen from "./screens/RepositoriesScreen";
 import ScanSetupScreen from "./screens/ScanSetupScreen";
 
-// Rotas por URL (docs/console-spec.md §5). Repositórios, jobs, findings e
-// relatório ainda usam dados demonstrativos (fases C–E ligam à API).
+// Rotas por URL (docs/console-spec.md §5). Projetos, Review e histórico leem
+// a API (fase C); /jobs/:id lê o job sem SSE (fase D); findings e relatório
+// ainda usam dados demonstrativos (fase E).
 
-// Escolhe o exemplo pelo id da URL: o job concluído do histórico abre sem
-// "ao vivo"; qualquer outro id mostra o exemplo em execução.
-function JobExecutionRoute() {
-  const { id } = useParams();
-  return (
-    <JobExecutionScreen
-      data={
-        id === sampleCompletedJob.job.id ? sampleCompletedJob : sampleRunningJob
-      }
-    />
-  );
+/** URL antiga `/repos` → `/projects`, mantendo a busca (links salvos). */
+export function legacyReposRedirect({ request }: { request: Request }) {
+  const url = new URL(request.url);
+  return redirect(`/projects${url.search}`);
 }
 
 function RouteError() {
@@ -44,7 +36,7 @@ function RouteError() {
   return (
     <div style={{ padding: "var(--space-6)" }}>
       <Alert tone="danger" title={en.app.unexpectedError}>
-        <a href="/repos">{en.notFound.back}</a>
+        <a href="/projects">{en.notFound.back}</a>
       </Alert>
     </div>
   );
@@ -72,16 +64,18 @@ export const routes: RouteObject[] = [
     loader: requireSession,
     errorElement: <RouteError />,
     children: [
-      { index: true, loader: () => redirect("/repos") },
+      { index: true, loader: () => redirect("/projects") },
       { path: "change-password", element: <ChangePasswordScreen /> },
-      { path: "repos", element: <RepositoriesScreen /> },
-      { path: "repos/:id/review", element: <ScanSetupScreen /> },
+      { path: "projects", element: <ProjectsScreen /> },
+      { path: "projects/:name/review", element: <ScanSetupScreen /> },
+      { path: "repos", loader: legacyReposRedirect },
+      { path: "repos/*", loader: legacyReposRedirect },
       { path: "jobs", element: <JobHistoryScreen /> },
       {
         path: "jobs/:id",
         element: <JobLayout />,
         children: [
-          { index: true, element: <JobExecutionRoute /> },
+          { index: true, element: <JobExecutionScreen /> },
           { path: "findings", element: <FindingsScreen /> },
           { path: "report", element: <ReportScreen /> },
         ],

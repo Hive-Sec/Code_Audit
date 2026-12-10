@@ -55,7 +55,7 @@ export function readCookie(
  * `//host` e `/\host` (open redirect) e evita voltar para o próprio login.
  */
 export function safeNext(next: string | null | undefined): string {
-  const fallback = "/repos";
+  const fallback = "/projects";
   if (!next || !next.startsWith("/")) return fallback;
   if (next.startsWith("//") || next.startsWith("/\\")) return fallback;
   if (next === "/login" || next.startsWith("/login?")) return fallback;
@@ -87,6 +87,8 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
 interface RequestOptions {
   method?: string;
   body?: unknown;
+  /** Cabeçalhos extras (ex.: Idempotency-Key); não substituem CSRF nem accept. */
+  headers?: Record<string, string>;
   /** false: devolve o 401 como ApiError sem redirecionar (login e guarda de rota). */
   redirectOnUnauthorized?: boolean;
 }
@@ -111,7 +113,10 @@ export async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const method = (options.method ?? "GET").toUpperCase();
-  const headers: Record<string, string> = { accept: "application/json" };
+  const headers: Record<string, string> = {
+    ...options.headers,
+    accept: "application/json",
+  };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (MUTATING.has(method)) {
     const csrf = readCookie(CSRF_COOKIE);

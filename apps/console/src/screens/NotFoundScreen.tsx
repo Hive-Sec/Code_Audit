@@ -6,7 +6,7 @@ export default function NotFoundScreen() {
   return (
     <Card title={en.notFound.title}>
       <p>{en.notFound.body}</p>
-      <Link to="/repos">{en.notFound.back}</Link>
+      <Link to="/projects">{en.notFound.back}</Link>
     </Card>
   );
 }

@@ -3,16 +3,12 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { en } from "../src/i18n/en";
 import { sampleFindings } from "../src/mock/findings-sample";
-import { sampleCompletedJob, sampleRunningJob } from "../src/mock/job-sample";
 import {
   CANONICAL_STEP_LABELS,
   STEP_STATUS_LABEL,
 } from "../src/types/job-execution";
-import {
-  REPOSITORY_ERROR,
-  REPOSITORY_STATE_LABEL,
-  sampleRepositories,
-} from "../src/utils/repositories";
+import { JOB_STATUS_LABEL } from "../src/utils/job-status";
+import { sampleCompletedJob, sampleRunningJob } from "./fixtures/job-sample";
 
 // Heurística simples (não é detector de idioma): acentos típicos do português
 // e palavras frequentes que não existem em inglês.
@@ -47,9 +43,7 @@ describe("KAN-16: visible text is in English", () => {
       sampleRunningJob,
       sampleCompletedJob,
       sampleFindings,
-      sampleRepositories,
-      REPOSITORY_STATE_LABEL,
-      REPOSITORY_ERROR,
+      JOB_STATUS_LABEL,
     ]);
     expect(portuguese(strings)).toEqual([]);
   });

@@ -56,12 +56,14 @@ describe("KAN-16: login flow", () => {
     expect(destinationAfterPasswordStep(next)).toBe("/jobs/123");
   });
 
-  test("without mustChangePassword it goes to next, or /repos by default", async () => {
+  test("without mustChangePassword it goes to next, or /projects by default", async () => {
     loginReturns(false);
     expect(await submitLogin("alice", "a-long-password", "/jobs")).toBe(
       "/jobs",
     );
-    expect(await submitLogin("alice", "a-long-password", null)).toBe("/repos");
+    expect(await submitLogin("alice", "a-long-password", null)).toBe(
+      "/projects",
+    );
   });
 
   test("an external next is never followed after login", () => {
@@ -70,8 +72,8 @@ describe("KAN-16: login flow", () => {
         { mustChangePassword: false },
         "https://evil.example",
       ),
-    ).toBe("/repos");
-    expect(destinationAfterPasswordStep("//evil.example")).toBe("/repos");
+    ).toBe("/projects");
+    expect(destinationAfterPasswordStep("//evil.example")).toBe("/projects");
   });
 
   test("401 and 429 have clear, distinct messages", () => {
@@ -127,22 +129,22 @@ describe("KAN-16: route guard", () => {
       mustChangePassword: false,
       defaultPasswordInUse: false,
     };
-    browser = installFakeBrowser({ path: "/repos" });
+    browser = installFakeBrowser({ path: "/projects" });
     browser.respond(() => jsonResponse(200, me));
     expect(
       await requireSession({
-        request: new Request("http://console.test/repos"),
+        request: new Request("http://console.test/projects"),
       }),
     ).toEqual(me as Awaited<ReturnType<typeof requireSession>>);
   });
 
   test("other API failures are not treated as logged out", async () => {
-    browser = installFakeBrowser({ path: "/repos" });
+    browser = installFakeBrowser({ path: "/projects" });
     browser.respond(() =>
       jsonResponse(500, { error: { code: "internal", message: "boom" } }),
     );
     const thrown = await requireSession({
-      request: new Request("http://console.test/repos"),
+      request: new Request("http://console.test/projects"),
     }).catch((e) => e);
     expect(thrown).toBeInstanceOf(ApiError);
     expect(thrown.status).toBe(500);

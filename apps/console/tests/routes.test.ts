@@ -24,8 +24,8 @@ describe("KAN-16: console routes", () => {
     for (const path of [
       "/login",
       "/change-password",
-      "/repos",
-      "/repos/:id/review",
+      "/projects",
+      "/projects/:name/review",
       "/jobs",
       "/jobs/:id",
       "/jobs/:id/findings",
@@ -49,12 +49,26 @@ describe("KAN-16: console routes", () => {
     expect(guarded?.loader).toBeDefined();
   });
 
-  test("/ redirects to /repos", async () => {
+  test("/ redirects to /projects", async () => {
     const guarded = routes.find((r) => r.id === SESSION_ROUTE_ID);
     const index = guarded?.children?.find((r) => r.index);
     const loader = index?.loader as () => Response;
     const response = loader();
     expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe("/repos");
+    expect(response.headers.get("location")).toBe("/projects");
+  });
+
+  test("/repos and its old subpaths redirect to /projects, inside the session guard", async () => {
+    const guarded = routes.find((r) => r.id === SESSION_ROUTE_ID);
+    for (const path of ["repos", "repos/*"]) {
+      const route = guarded?.children?.find((r) => r.path === path);
+      expect(route?.element).toBeUndefined();
+      const loader = route?.loader as (args: { request: Request }) => Response;
+      const response = loader({
+        request: new Request("http://console.test/repos/repo-1/review?x=1"),
+      });
+      expect(response.status).toBe(302);
+      expect(response.headers.get("location")).toBe("/projects?x=1");
+    }
   });
 });
